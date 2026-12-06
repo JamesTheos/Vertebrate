@@ -1,3 +1,4 @@
+from flask_login import login_required
 from flask import Blueprint, request, jsonify
 from kafka import KafkaProducer, KafkaConsumer, TopicPartition
 from kafka.errors import NoBrokersAvailable
@@ -54,6 +55,7 @@ except NoBrokersAvailable:
     speed_consumer = None
 
 @design_space_app.route('/save-set', methods=['POST'])
+@login_required
 def save_set():
     try:
         data = request.json
@@ -76,6 +78,7 @@ def save_set():
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
 @design_space_app.route('/get-sets', methods=['GET'])
+@login_required
 
 # Endpoint to retrieve all sets from the storage.
 # This function handles GET requests to the '/get-sets' route. It attempts to 
@@ -95,6 +98,7 @@ def get_sets():
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
 @design_space_app.route('/get-set/<set_id>', methods=['GET'])
+@login_required
 def get_set(set_id):
     try:
         design_set = db.session.get(DesignSpaceSet, set_id)
@@ -115,6 +119,7 @@ def get_set(set_id):
 
 ##############################################################################################
 @design_space_app.route('/get-latest-values', methods=['GET'])
+@login_required
 def get_latest_values():
     try:
         if temp_consumer is None or speed_consumer is None:

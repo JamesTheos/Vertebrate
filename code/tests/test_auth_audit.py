@@ -10,6 +10,8 @@ Usage:
 import os
 import json
 import pytest
+
+from tests._auth import login_as
 from werkzeug.security import generate_password_hash
 
 os.environ.setdefault('DISABLE_KAFKA', '1')
@@ -126,6 +128,13 @@ def login(client, username, password):
 # ─── 1. Registration ──────────────────────────────────────────────────────────
 
 class TestRegistrationAudit:
+
+    @pytest.fixture(autouse=True)
+    def _logged_in(self, app, client):
+        # E01 S2: this route now requires a login; log out after so later tests start anonymous
+        login_as(app, client)
+        yield
+        client.post('/logoutUser', content_type='application/json')
 
     def test_new_user_creates_create_entry(self, app, client, base_role):
         from models import db, User, UserRoles

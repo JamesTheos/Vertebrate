@@ -7,6 +7,8 @@ import os
 import json
 import pytest
 
+from tests._auth import login_as
+
 os.environ.setdefault('DISABLE_KAFKA', '1')
 
 
@@ -92,6 +94,13 @@ def ensure_order_management_access(app, client):
 # ─── Submit Order ─────────────────────────────────────────────────────────────
 
 class TestSubmitOrderAudit:
+
+    @pytest.fixture(autouse=True)
+    def _logged_in(self, app, client):
+        # E01 S2: this route now requires a login; log out after so later tests start anonymous
+        login_as(app, client)
+        yield
+        client.post('/logoutUser', content_type='application/json')
 
     def test_submit_order_creates_create_entry(self, app, client):
         from models import AuditLog

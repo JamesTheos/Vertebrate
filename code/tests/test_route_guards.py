@@ -34,52 +34,8 @@ PUBLIC_ENDPOINTS = {
     'static',
 }
 
-# Endpoints that answer anonymous requests on main @ 397d90e.  Only ever delete lines.
-UNGUARDED_DEBT = {
-    # admin and configuration (E01 S3)
-    'auth.register_user',
-    'define_role',
-    'update_role',
-    'subscriptions.subscription_management',
-    'subscription_management',
-    'save_plant_config',
-    # own profile, theme, settings: login only (E01 S2)
-    'auth.update_user',
-    'colorsettings.get_colors',
-    'colorsettings.save_colors',
-    'colorsettings.reset_colors',
-    'settings',
-    'user_profile',
-    'updated_user',
-    # orders, workflows, PLC commands (E01 S4)
-    'workflow_steps',
-    'submit_order',
-    'get_released_orders',
-    'get_workflow',
-    'get_orderOverview',
-    'consumerWorkflows.get_released_workflows',
-    'consumerWorkflows.save_workflow',
-    'consumerWorkflows.get_topics',
-    'consumerWorkflows.get_workflows',
-    'consumerWorkflows.get_workflow',
-    'consumerWorkflows.release_workflow',
-    'consumerWorkflows.deactivate_workflow',
-    'consumerWorkflows.delete_workflow',
-    'consumerWorkflows.get_all_workflows_route',
-    'temp_consumer_chatbot.get_manufacturing_orders_data',
-    # data, QbD, analytics (E01 S5)
-    'get_data',
-    'view3d',
-    'design_space_app.save_set',
-    'design_space_app.get_sets',
-    'design_space_app.get_set',
-    'design_space_app.get_latest_values',
-    'process_qbd_analysis.process_qbd_analysis_api',
-    'product_analytics_app.get_products',
-    'product_analytics_app.get_product_trend',
-    'product_analytics',
-    'temp_consumer_chatbot.get_kafka_data',
-}
+# Endpoints that answered anonymous requests on main @ 397d90e (39 of them).  Only ever shrink.
+UNGUARDED_DEBT = set()   # emptied by E01 S2: every non-public route now requires login
 
 DEMO_USERS = [
     ('User_Admin', 'test-pw-admin', ['Admin-All']),
@@ -109,7 +65,7 @@ ROLE_MATRIX = {
     '/process-instructions':        ('allow', 'deny',  'allow'),
     '/process-qbd-analysis':        ('allow', 'deny',  'deny'),
     '/processconfig':               ('allow', 'deny',  'deny'),
-    '/product_analytics':           ('allow', 'allow', 'allow'),
+    '/product_analytics':           ('allow', 'deny',  'deny'),   # E01 S2: its guards now apply
     '/role-management':             ('allow', 'deny',  'deny'),
     '/sampling':                    ('allow', 'deny',  'deny'),
     '/scada':                       ('allow', 'deny',  'allow'),
@@ -248,3 +204,18 @@ class TestRoleMatrix:
             if got != expected[user_index]:
                 changed.append(f'{path}: expected {expected[user_index]}, got {got}')
         assert not changed, f'access changed for {username}:\n' + '\n'.join(changed)
+
+
+class TestSubscriptionGate:
+
+    def test_check_subscription_requires_login(self, app, client, all_subscribed):
+        """A subscribed app must still refuse anonymous visitors (it used to render the page)."""
+        client.post('/logoutUser', content_type='application/json')
+        resp = client.get('/3d-view')   # guarded only by @check_subscription
+        assert _is_refused(resp), resp.status_code
+
+    def test_api_route_answers_json_401_when_anonymous(self, client):
+        client.post('/logoutUser', content_type='application/json')
+        resp = client.get('/api/released-orders')
+        assert resp.status_code == 401
+        assert resp.is_json

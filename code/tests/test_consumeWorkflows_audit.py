@@ -6,6 +6,8 @@ Run: docker compose exec vertebrate-app sh -c "cd /app/code && python -m pytest 
 import os
 import json
 import pytest
+
+from tests._auth import login_as
 from unittest.mock import patch
 
 os.environ.setdefault('DISABLE_KAFKA', '1')
@@ -40,6 +42,13 @@ def get_latest_entry(app, action_type, record_type, record_id=None, field_name=N
 # ─── Save Workflow ─────────────────────────────────────────────────────────────
 
 class TestSaveWorkflowAudit:
+
+    @pytest.fixture(autouse=True)
+    def _logged_in(self, app, client):
+        # E01 S2: this route now requires a login; log out after so later tests start anonymous
+        login_as(app, client)
+        yield
+        client.post('/logoutUser', content_type='application/json')
 
     def _unique_name(self, base):
         import time
@@ -125,6 +134,13 @@ class TestSaveWorkflowAudit:
 
 class TestReleaseDeactivateAudit:
 
+    @pytest.fixture(autouse=True)
+    def _logged_in(self, app, client):
+        # E01 S2: this route now requires a login; log out after so later tests start anonymous
+        login_as(app, client)
+        yield
+        client.post('/logoutUser', content_type='application/json')
+
     @patch('consumeWorkflows.send_to_kafka')
     def test_release_workflow_creates_update_entry(self, mock_kafka, app, client):
         from models import AuditLog
@@ -190,6 +206,13 @@ class TestReleaseDeactivateAudit:
 # ─── Delete Workflow ───────────────────────────────────────────────────────────
 
 class TestDeleteWorkflowAudit:
+
+    @pytest.fixture(autouse=True)
+    def _logged_in(self, app, client):
+        # E01 S2: this route now requires a login; log out after so later tests start anonymous
+        login_as(app, client)
+        yield
+        client.post('/logoutUser', content_type='application/json')
 
     def test_delete_workflow_creates_delete_entry(self, app, client):
         from models import AuditLog

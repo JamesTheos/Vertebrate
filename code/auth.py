@@ -1,3 +1,4 @@
+from flask_login import login_required
 from flask import Blueprint, render_template, redirect, url_for, request, jsonify, session
 from datetime import timedelta, datetime
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -10,6 +11,7 @@ from audit_trail import log_audit, log_field_change
 auth = Blueprint('auth', __name__) 
 
 @auth.route('/registerUser', methods=['POST'])
+@login_required
 def register_user():
     data = request.get_json()
 
@@ -122,6 +124,7 @@ def logoutUser():
 
 
 @auth.route('/UpdateUser', methods=['POST'])
+@login_required
 def update_user():
     if not current_user.is_authenticated:
         return jsonify({'redirect': url_for('Login_error')})

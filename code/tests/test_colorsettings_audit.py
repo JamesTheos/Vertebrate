@@ -7,6 +7,8 @@ import os
 import json
 import pytest
 
+from tests._auth import login_as
+
 os.environ.setdefault('DISABLE_KAFKA', '1')
 
 
@@ -35,6 +37,13 @@ def get_latest_entry(app, action_type, record_type, field_name=None):
 
 
 class TestSaveColorsAudit:
+
+    @pytest.fixture(autouse=True)
+    def _logged_in(self, app, client):
+        # E01 S2: this route now requires a login; log out after so later tests start anonymous
+        login_as(app, client)
+        yield
+        client.post('/logoutUser', content_type='application/json')
 
     def test_save_colors_creates_update_entries(self, app, client):
         from models import AuditLog
@@ -99,6 +108,13 @@ class TestSaveColorsAudit:
 
 
 class TestResetColorsAudit:
+
+    @pytest.fixture(autouse=True)
+    def _logged_in(self, app, client):
+        # E01 S2: this route now requires a login; log out after so later tests start anonymous
+        login_as(app, client)
+        yield
+        client.post('/logoutUser', content_type='application/json')
 
     def test_reset_colors_creates_update_entries(self, app, client):
         from models import AuditLog

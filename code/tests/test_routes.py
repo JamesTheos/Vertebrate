@@ -333,8 +333,16 @@ class TestBareCheckSubscription:
             return 'allowed'
         return bare_test_app
 
+    @staticmethod
+    def _login_in_context(app):
+        # E01 S2: check_subscription now requires a login before the subscription check
+        from flask_login import login_user
+        uid, _ = _seed_user(app)
+        login_user(_db.session.get(User, uid))
+
     def test_bare_form_denies_when_unsubscribed(self, app):
         with app.test_request_context('/'):
+            self._login_in_context(app)
             assert 'This module is not activated.' in self._bare_view()()
 
     def test_bare_form_allows_when_subscribed(self, app):
@@ -343,6 +351,7 @@ class TestBareCheckSubscription:
             _db.session.add(Subscriptions(apps='bare_test_app', subscribed=True))
             _db.session.commit()
         with app.test_request_context('/'):
+            self._login_in_context(app)
             assert self._bare_view()() == 'allowed'
 
 
@@ -503,6 +512,8 @@ class TestAuth:
             _db.session.commit()
             role_id = role.id
 
+        _seed_user(app)          # E01 S2: registering now requires a login
+        _login(client)
         r = client.post('/registerUser', json={
             'username': 'newuser',
             'password': 'secret',
@@ -514,6 +525,8 @@ class TestAuth:
 
     def test_register_duplicate_returns_400(self, app, client):
         _seed_user(app, username='dupuser')
+        _seed_user(app)          # E01 S2: registering now requires a login
+        _login(client)
         with app.app_context():
             role = Role.query.first()
             role_id = role.id
@@ -642,7 +655,9 @@ class TestAuthenticatedPages:
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestScadaDataRoutes:
-    def test_data_returns_list(self, client):
+    def test_data_returns_list(self, app, client):
+        _seed_user(app)          # E01 S2: the data API now requires a login
+        _login(client)
         r = client.get('/data/ISPEMTemp')
         assert r.status_code == 200
         assert isinstance(r.get_json(), list)

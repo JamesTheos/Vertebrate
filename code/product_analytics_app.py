@@ -1,3 +1,4 @@
+from flask_login import login_required
 from flask import Blueprint, jsonify  # Import Flask and related modules for web server and request handling
 from confluent_kafka import KafkaError, Consumer, OFFSET_BEGINNING  # Import Kafka modules for consuming messages
 from confluent_kafka import KafkaException
@@ -52,6 +53,7 @@ orders = {}  # Dictionary to store orders
 
 ####### main program ########
 @product_analytics_app.route('/get-products', methods=['GET'])  # Define route to get the list of products
+@login_required
 def get_products():
     with orders_lock:
         #print(f"\n Products in get Products: {products} \n", flush=True)  # Print message to indicate route is called
@@ -59,6 +61,7 @@ def get_products():
     
 
 @product_analytics_app.route('/get-product-trend/<product>', methods=['GET'])  # Define route to get the trend data for a specific product
+@login_required
 def get_product_trend(product):
     try:
         with orders_lock:
