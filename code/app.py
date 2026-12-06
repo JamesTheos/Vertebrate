@@ -1144,19 +1144,23 @@ def create_app():
 
         return jsonify({'message': f'Role "{new_role}" saved in database.', 'role_id': role.id, 'permissions': perm_keys})
 
-        @app.route('/get-role/<role_name>', methods=["GET"])
-        def get_role(role_name):
-            role = Role.query.filter_by(name=role_name).first()
-            if not role:
-                return jsonify({'message': 'Role not found'}), 404
+    # E02-S5: this route used to be nested after define_role's return and never registered,
+    # so the Edit button on the role management page failed.
+    @app.route('/get-role/<role_name>', methods=["GET"])
+    @login_required
+    @permission_required('role-management')
+    def get_role(role_name):
+        role = Role.query.filter_by(name=role_name).first()
+        if not role:
+            return jsonify({'message': 'Role not found'}), 404
 
-            permissions = [
-                {'key': perm.key} for perm in
-                Permission.query.join(RolePermission, Permission.id == RolePermission.permission_id)
-                .filter(RolePermission.role_id == role.id).all()
-            ]
+        permissions = [
+            {'key': perm.key} for perm in
+            Permission.query.join(RolePermission, Permission.id == RolePermission.permission_id)
+            .filter(RolePermission.role_id == role.id).all()
+        ]
 
-            return jsonify({'name': role.name, 'permissions': permissions})
+        return jsonify({'name': role.name, 'permissions': permissions})
 
 
     @app.route('/update-role', methods=["POST"])

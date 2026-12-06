@@ -133,3 +133,27 @@ class TestDemoUsersOnCoreRoles:
             seed_demo.seed_roles()
             names = {r.name for r in Role.query.all()}
         assert set(core_roles.CORE_ROLES) <= names
+
+
+class TestGetRoleByName:
+    """E02-S5: role-management.html's Edit button calls GET /get-role/<name>; it was never registered."""
+
+    def test_returns_name_and_permission_keys(self, app, client):
+        from tests._auth import login_as, TEST_ROLE
+        login_as(app, client, perms=('role-management', 'batch'))
+        try:
+            resp = client.get(f'/get-role/{TEST_ROLE}')
+            assert resp.status_code == 200
+            body = resp.get_json()
+            assert body['name'] == TEST_ROLE
+            assert sorted(p['key'] for p in body['permissions']) == ['batch', 'role-management']
+        finally:
+            client.post('/logoutUser', content_type='application/json')
+
+    def test_unknown_role_is_404(self, app, client):
+        from tests._auth import login_as
+        login_as(app, client, perms=('role-management',))
+        try:
+            assert client.get('/get-role/pytest-no-such-role').status_code == 404
+        finally:
+            client.post('/logoutUser', content_type='application/json')

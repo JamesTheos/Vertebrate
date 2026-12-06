@@ -238,6 +238,7 @@ PERMISSION_TABLE = [
     ('POST', '/registerUser',            ('user-management',),     {'username': 'pytest_e01_user', 'password': 'x', 'roles': []}),
     ('POST', '/get-role',                ('role-management',),     {}),
     ('POST', '/update-role',             ('role-management',),     {}),
+    ('GET',  '/get-role/x',              ('role-management',),     None),   # E02-S5: now registered
     ('GET',  '/subscription-management', ('user-management',),     None),
     ('POST', '/subscription-management', ('user-management',),     {'subscribed': [], 'not_subscribed': []}),
     ('POST', '/save-plant-config',       ('plant-configuration',), None),
