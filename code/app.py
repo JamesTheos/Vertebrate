@@ -1203,29 +1203,6 @@ def create_app():
 
         return jsonify({'message': f'Role "{role_name}" updated successfully.', 'permissions': perm_keys})
 
-        ##########################################################################################################################
-        #LOGIN - USERNAME
-        ##########################################################################################################################
-
-
-
-        @app.route('/api/login', methods=['POST'])
-        def login():
-
-            username = request.json.get('username')
-            password = request.json.get('password')
-
-            config_path = os.path.join(os.path.dirname(__file__), 'appconfig.json')
-            with open(config_path) as config_file:
-                config = json.load(config_file)
-
-            config['Username'] = username
-
-            with open(config_path, 'w') as config_file:
-                json.dump(config, config_file, indent=4)
-
-            return jsonify({'status': 'Username saved successfully'})
-
 
     from audit_dashboard import audit_bp
     app.register_blueprint(audit_bp)

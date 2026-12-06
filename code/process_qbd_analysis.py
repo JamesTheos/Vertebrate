@@ -1,4 +1,5 @@
 from flask_login import login_required
+from utils import permission_required
 from flask import Blueprint, render_template, jsonify
 from confluent_kafka import KafkaError, Consumer, OFFSET_BEGINNING
 from confluent_kafka import KafkaException
@@ -59,6 +60,7 @@ global_threading_var = 0
 #################### api ###############################
 @process_qbd_analysis.route('/api/process-qbd-analysis')
 @login_required
+@permission_required('process-qbd-analytics')
 def process_qbd_analysis_api():
     with data_lock:
         return jsonify({

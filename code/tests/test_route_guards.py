@@ -252,6 +252,14 @@ PERMISSION_TABLE = [
     ('POST', '/deactivate-workflow/pytest_wf_missing', ('workflow-management',),                    None),
     ('POST', '/delete-workflow/pytest_wf_missing',   ('workflow-management',),                      None),
     ('GET',  '/get-all-workflows',                   ('workflow-management', 'workflow-overview'),  None),
+    # S5 data, QbD and analytics (/data/<topic> stays login-only: the 3D view needs it without a key)
+    ('POST', '/save-set',                 ('design-space-definition',),                                 None),
+    ('GET',  '/get-sets',                 ('design-space-definition', 'design-space-representation'),   None),
+    ('GET',  '/get-set/x',                ('design-space-definition', 'design-space-representation'),   None),
+    ('GET',  '/get-latest-values',        ('design-space-definition', 'design-space-representation'),   None),
+    ('GET',  '/api/process-qbd-analysis', ('process-qbd-analytics',),                                   None),
+    ('GET',  '/get-products',             ('product-analytics',),                                       None),
+    ('GET',  '/get-product-trend/x',      ('product-analytics',),                                       None),
 ]
 
 
