@@ -292,6 +292,14 @@ def create_app():
             print(f"Note: Could not seed admin user: {e}", flush=True)
             db.session.rollback()
 
+        # E02: core roles (Guest, Operator, Supervisor, System Administrator, Super User)
+        try:
+            from core.roles import seed_core_roles
+            seed_core_roles()
+        except Exception as e:
+            print(f"Note: Could not seed core roles: {e}", flush=True)
+            db.session.rollback()
+
     login_manager = LoginManager()
     login_manager.init_app(app)
     app.register_blueprint(auth)

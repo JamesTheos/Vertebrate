@@ -1,0 +1,100 @@
+"""
+E02-S1: the core role set (Guest, Operator, Supervisor, System Administrator, Super User).
+
+Operator and Supervisor carry exactly today's demo keys (Operator, Production
+Manager), so moving the demo users onto them cannot change anyone's access.
+"""
+import pytest
+
+from core import roles as core_roles
+
+
+class TestCoreRoleSet:
+
+    def test_names(self):
+        assert list(core_roles.CORE_ROLES) == [
+            'Guest', 'Operator', 'Supervisor', 'System Administrator', 'Super User']
+
+    def test_super_user_name_is_fixed(self):
+        assert core_roles.SUPER_USER == 'Super User'
+
+    def test_guest_sees_home_only(self):
+        assert core_roles.CORE_ROLES['Guest'] == []
+
+    def test_operator_and_supervisor_have_todays_demo_keys(self):
+        import seed_demo
+        assert sorted(core_roles.CORE_ROLES['Operator']) == sorted(seed_demo.ROLES['Operator'])
+        assert sorted(core_roles.CORE_ROLES['Supervisor']) == sorted(seed_demo.ROLES['Production Manager'])
+
+    def test_system_administrator_keys(self):
+        assert sorted(core_roles.CORE_ROLES['System Administrator']) == sorted([
+            'user-management', 'role-management', 'plant-configuration',
+            'process-configuration', 'audit-view'])
+
+    def test_every_key_is_a_known_permission_key(self):
+        import seed_demo
+        for name, keys in core_roles.CORE_ROLES.items():
+            assert set(keys) <= set(seed_demo.ALL_PERMISSION_KEYS), name
+
+
+SPEC = {'pytest_core_a': ['batch'], 'pytest_core_b': []}
+
+
+@pytest.fixture
+def clean_spec_roles(app):
+    from models import db, Role, RolePermission, UserRoles
+
+    def _clean():
+        with app.app_context():
+            for name in SPEC:
+                role = Role.query.filter_by(name=name).first()
+                if role:
+                    RolePermission.query.filter_by(role_id=role.id).delete()
+                    UserRoles.query.filter_by(role_id=role.id).delete()
+                    db.session.delete(role)
+            db.session.commit()
+    _clean()
+    yield
+    _clean()
+
+
+def _keys(app, name):
+    from models import Role
+    with app.app_context():
+        role = Role.query.filter_by(name=name).first()
+        return None if role is None else sorted(p.key for p in role.permissions)
+
+
+class TestSeedCoreRoles:
+
+    def test_creates_missing_roles_with_their_keys(self, app, clean_spec_roles):
+        with app.app_context():
+            core_roles.seed_core_roles(SPEC)
+        assert _keys(app, 'pytest_core_a') == ['batch']
+        assert _keys(app, 'pytest_core_b') == []
+
+    def test_is_idempotent(self, app, clean_spec_roles):
+        from models import Role
+        with app.app_context():
+            core_roles.seed_core_roles(SPEC)
+            core_roles.seed_core_roles(SPEC)
+            assert Role.query.filter_by(name='pytest_core_a').count() == 1
+        assert _keys(app, 'pytest_core_a') == ['batch']
+
+    def test_never_overwrites_an_existing_role(self, app, clean_spec_roles):
+        """Admins may edit core roles; a restart must not undo that."""
+        from models import db, Role, Permission
+        with app.app_context():
+            role = Role(name='pytest_core_a')
+            perm = Permission.query.filter_by(key='sampling').first() or Permission(key='sampling')
+            role.permissions.append(perm)
+            db.session.add(role)
+            db.session.commit()
+            core_roles.seed_core_roles(SPEC)
+        assert _keys(app, 'pytest_core_a') == ['sampling']
+
+    def test_create_app_seeds_every_core_role(self, app):
+        from models import Role
+        with app.app_context():
+            names = {r.name for r in Role.query.all()}
+        assert set(core_roles.CORE_ROLES) <= names
