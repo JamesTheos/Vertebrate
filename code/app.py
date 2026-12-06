@@ -490,6 +490,7 @@ def create_app():
 
     @app.route('/submit-order', methods=['POST'])
     @login_required
+    @permission_required('manufacturing-orders')
     def submit_order():
         order_data = request.json
         print(f"Requested Action: {order_data}")
@@ -588,6 +589,7 @@ def create_app():
 
     @app.route('/api/released-orders', methods=['GET'])
     @login_required
+    @permission_required('process-instructions')
     def get_released_orders():
         released_orders = [order for order in data_store['manufacturing_orders'] if order['status'] == 'Released' or order['status'] == 'Started']
         return jsonify({'orders': released_orders})
@@ -751,6 +753,7 @@ def create_app():
 
     @app.route('/api/order-status', methods=['GET'])
     @login_required
+    @permission_required('order-management', 'workflow-overview')
     def get_orderOverview():
         return jsonify({'ordersOverview': data_store['manufacturing_orders']})
 
@@ -759,6 +762,7 @@ def create_app():
 
     @app.route('/api/workflows', methods=['POST'])
     @login_required
+    @permission_required('process-instructions')
     def workflow_steps():
         try:
             data = request.json
@@ -902,6 +906,7 @@ def create_app():
     #returns workflow for process instructions
     @app.route('/api/get-workflow', methods=['GET'])
     @login_required
+    @permission_required('order-management', 'process-instructions')
     def get_workflow():
         orderNumber = request.args.get('orderNumber')
         print(f"Requested Order: {orderNumber}")

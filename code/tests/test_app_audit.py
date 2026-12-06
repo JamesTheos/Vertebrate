@@ -97,8 +97,8 @@ class TestSubmitOrderAudit:
 
     @pytest.fixture(autouse=True)
     def _logged_in(self, app, client):
-        # E01 S2: this route now requires a login; log out after so later tests start anonymous
-        login_as(app, client)
+        # E01 S2/S4: this route needs a login and the manufacturing-orders key; log out after
+        login_as(app, client, perms=('manufacturing-orders',))
         yield
         client.post('/logoutUser', content_type='application/json')
 

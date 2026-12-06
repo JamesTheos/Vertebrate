@@ -19,6 +19,7 @@ import json
 import re
 
 import pytest
+from unittest.mock import patch
 
 from tests._auth import login_as
 
@@ -234,6 +235,23 @@ PERMISSION_TABLE = [
     ('GET',  '/subscription-management', ('user-management',),     None),
     ('POST', '/subscription-management', ('user-management',),     {'subscribed': [], 'not_subscribed': []}),
     ('POST', '/save-plant-config',       ('plant-configuration',), None),
+    # S4 orders, workflows and PLC commands (keys follow the pages that call each route)
+    ('POST', '/api/workflows',                       ('process-instructions',),                     {}),
+    ('GET',  '/api/released-orders',                 ('process-instructions',),                     None),
+    ('GET',  '/api/get-workflow?orderNumber=x',      ('order-management', 'process-instructions'),  None),
+    ('GET',  '/api/order-status',                    ('order-management', 'workflow-overview'),     None),
+    ('POST', '/submit-order',                        ('manufacturing-orders',),                     None),
+    ('GET',  '/get-released-workflows',              ('manufacturing-orders',),                     None),
+    ('GET',  '/manufacturing-orders-data',           ('manufacturing-orders',),                     None),
+    ('POST', '/manufacturing-orders-data',           ('manufacturing-orders',),                     {}),
+    ('POST', '/save-workflow',                       ('process-configuration',),                    None),
+    ('GET',  '/api/get-all-topics',                  ('process-configuration',),                    None),
+    ('GET',  '/get-workflows',                       ('workflow-management',),                      None),
+    ('GET',  '/get-workflow/pytest_wf_missing',      ('workflow-management',),                      None),
+    ('POST', '/release-workflow/pytest_wf_missing',  ('workflow-management',),                      None),
+    ('POST', '/deactivate-workflow/pytest_wf_missing', ('workflow-management',),                    None),
+    ('POST', '/delete-workflow/pytest_wf_missing',   ('workflow-management',),                      None),
+    ('GET',  '/get-all-workflows',                   ('workflow-management', 'workflow-overview'),  None),
 ]
 
 
@@ -262,7 +280,8 @@ class TestPermissionTable:
         try:
             for key in keys:
                 login_as(app, client, perms=(key,))
-                resp = _call(client, method, url, payload)
+                with patch('consumeWorkflows.get_all_topics', return_value=[]):   # no Kafka lookup
+                    resp = _call(client, method, url, payload)
                 assert resp.status_code != 403, f'{method} {url} refused holder of {key}'
                 assert not _is_refused(resp), f'{method} {url} refused holder of {key}: {resp.status_code}'
         finally:

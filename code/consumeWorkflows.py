@@ -10,6 +10,7 @@ from datetime import datetime
 import os
 from audit_trail import log_audit, log_field_change
 from models import db, WorkflowRelease
+from utils import permission_required
 
 # Load config
 config_path = os.path.join(os.path.dirname(__file__), 'config.json')
@@ -137,6 +138,7 @@ def get_all_topics(bootstrap_servers):
 
 @consumeWorkflows.route('/save-workflow', methods=['POST'])
 @login_required
+@permission_required('process-configuration')
 def save_workflow():
     data = request.json
     workflow_name = data.get('workflowName')
@@ -170,6 +172,7 @@ def save_workflow():
 
 @consumeWorkflows.route('/get-workflows', methods=['GET'])
 @login_required
+@permission_required('workflow-management')
 def get_workflows():
     save_path = os.path.join(os.path.dirname(__file__), 'workflows')
     if not os.path.exists(save_path):
@@ -180,6 +183,7 @@ def get_workflows():
 
 @consumeWorkflows.route('/get-workflow/<workflow_name>', methods=['GET'])
 @login_required
+@permission_required('workflow-management')
 def get_workflow(workflow_name):
     file_path = os.path.join(os.path.dirname(__file__), 'workflows', f'{workflow_name}.json')
     if not os.path.exists(file_path):
@@ -191,6 +195,7 @@ def get_workflow(workflow_name):
 
 @consumeWorkflows.route('/delete-workflow/<workflow_name>', methods=['POST'])
 @login_required
+@permission_required('workflow-management')
 def delete_workflow(workflow_name):
     file_path = os.path.join(os.path.dirname(__file__), 'workflows', f'{workflow_name}.json')
     if not os.path.exists(file_path):
@@ -210,6 +215,7 @@ def delete_workflow(workflow_name):
 
 @consumeWorkflows.route('/deactivate-workflow/<workflow_name>', methods=['POST'])
 @login_required
+@permission_required('workflow-management')
 def deactivate_workflow(workflow_name):
     # Derive real current state (Kafka + database) before changing it
     current_info = release_state().get(workflow_name)
@@ -240,6 +246,7 @@ def deactivate_workflow(workflow_name):
 
 @consumeWorkflows.route('/release-workflow/<workflow_name>', methods=['POST'])
 @login_required
+@permission_required('workflow-management')
 def release_workflow(workflow_name):
     # Derive real current state (Kafka + database) before changing it
     current_info = release_state().get(workflow_name)
@@ -270,6 +277,7 @@ def release_workflow(workflow_name):
 
 @consumeWorkflows.route('/api/get-all-topics', methods=['GET'])
 @login_required
+@permission_required('process-configuration')
 def get_topics():
     topics = get_all_topics(Kafkaserver)
     return jsonify({'topics': topics})
@@ -277,12 +285,14 @@ def get_topics():
 
 @consumeWorkflows.route('/get-released-workflows', methods=['GET'])
 @login_required
+@permission_required('manufacturing-orders')
 def get_released_workflows():
     return jsonify({'workflows': [name for name, info in release_state().items() if info['released'] == 1]})
 
 
 @consumeWorkflows.route('/get-all-workflows', methods=['GET'])
 @login_required
+@permission_required('workflow-management', 'workflow-overview')
 def get_all_workflows_route():
     return jsonify([
         {'workflow_name': name, 'state': 'Released' if info['released'] == 1 else 'Deactivated'}
