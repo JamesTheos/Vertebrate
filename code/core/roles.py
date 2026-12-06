@@ -61,3 +61,17 @@ def seed_core_roles(spec=None):
         created = True
     if created:
         db.session.commit()
+
+
+def refuse_super_user_change(attempt):
+    """Audit a refused change to the fixed Super User role and answer 403 (E02-S3)."""
+    from flask import jsonify
+    from audit_trail import log_audit
+    log_audit(
+        action_type='SYSTEM',
+        record_type='ROLE',
+        record_id=SUPER_USER,
+        new_value=attempt,
+        change_reason=f'Refused: {attempt}. The Super User role is fixed.',
+    )
+    return jsonify({'message': f'The {SUPER_USER} role is fixed: {attempt} is not allowed.'}), 403

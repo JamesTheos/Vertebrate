@@ -1080,6 +1080,10 @@ def create_app():
         if not new_role or not allowed_apps:
             return jsonify({'message': 'Role name and at least one function required.'}), 400
 
+        from core.roles import SUPER_USER, refuse_super_user_change
+        if new_role == SUPER_USER:
+            return refuse_super_user_change('redefine the Super User role')
+
         if isinstance(allowed_apps, dict):
             perm_keys = list(allowed_apps.keys())
         else:
@@ -1165,6 +1169,10 @@ def create_app():
 
         if not role_name or not updated_apps:
             return jsonify({'message': 'Role name and at least one function required.'}), 400
+
+        from core.roles import SUPER_USER, refuse_super_user_change
+        if role_name == SUPER_USER:
+            return refuse_super_user_change('change the Super User role')
 
         role = Role.query.filter_by(name=role_name).first()
         if not role:

@@ -44,6 +44,11 @@ def register_user():
     if len(roles) != len(role_ids):
         return "One or more roles not found", 400
 
+    # E02: only a super user may grant the Super User role (checked before the user is built up)
+    from core.roles import SUPER_USER, is_super_user, refuse_super_user_change
+    if any(r.name == SUPER_USER for r in roles) and not is_super_user(current_user):
+        return refuse_super_user_change(f'grant Super User to new user {username}')
+
     # Rollen zuweisen
     new_user.roles.extend(roles)
 
@@ -160,6 +165,16 @@ def update_user():
         roles = Role.query.filter(Role.id.in_(new_role_ids)).all()
         if len(roles) != len(new_role_ids):
             return "One or more roles not found", 400
+
+        # E02: a super user keeps the role; only a super user may grant it
+        from core.roles import SUPER_USER, is_super_user, refuse_super_user_change
+        grants_super = any(r.name == SUPER_USER for r in roles)
+        if is_super_user(current_user) and not grants_super:
+            db.session.rollback()   # undo the username/password edits made above
+            return refuse_super_user_change(f'remove Super User from {old_username}')
+        if grants_super and not is_super_user(current_user):
+            db.session.rollback()
+            return refuse_super_user_change(f'grant Super User to {old_username}')
 
         # Vorherige Rollen entfernen und durch neue ersetzen
         current_user.roles = roles
