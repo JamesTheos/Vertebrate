@@ -20,6 +20,8 @@ import re
 
 import pytest
 
+from tests._auth import login_as
+
 # Routes anyone may call without logging in.
 PUBLIC_ENDPOINTS = {
     'index_redirect',        # '/'      guest landing page with the login form
@@ -70,7 +72,7 @@ ROLE_MATRIX = {
     '/sampling':                    ('allow', 'deny',  'deny'),
     '/scada':                       ('allow', 'deny',  'allow'),
     '/settings':                    ('allow', 'allow', 'allow'),
-    '/subscription-management':     ('allow', 'allow', 'allow'),
+    '/subscription-management':     ('allow', 'deny',  'deny'),    # E01 S3: needs user-management
     '/updated-user':                ('allow', 'allow', 'allow'),
     '/user-management':             ('allow', 'deny',  'deny'),
     '/user-profile':                ('allow', 'allow', 'allow'),
@@ -219,3 +221,49 @@ class TestSubscriptionGate:
         resp = client.get('/api/released-orders')
         assert resp.status_code == 401
         assert resp.is_json
+
+
+# E01 S3-S5: routes that now need a permission key on top of the login.
+# (method, url, keys accepted, safe payload to prove a key holder gets through, or None
+#  when the call would change real state; those are covered by the route's own tests)
+PERMISSION_TABLE = [
+    # S3 admin and configuration
+    ('POST', '/registerUser',            ('user-management',),     {'username': 'pytest_e01_user', 'password': 'x', 'roles': []}),
+    ('POST', '/get-role',                ('role-management',),     {}),
+    ('POST', '/update-role',             ('role-management',),     {}),
+    ('GET',  '/subscription-management', ('user-management',),     None),
+    ('POST', '/subscription-management', ('user-management',),     {'subscribed': [], 'not_subscribed': []}),
+    ('POST', '/save-plant-config',       ('plant-configuration',), None),
+]
+
+
+def _call(client, method, url, payload):
+    if method == 'GET':
+        return client.get(url)
+    return client.open(url, method=method, json=payload if payload is not None else {})
+
+
+class TestPermissionTable:
+
+    @pytest.mark.parametrize('method, url, keys, payload', PERMISSION_TABLE,
+                             ids=[f'{m} {u}' for m, u, _, _ in PERMISSION_TABLE])
+    def test_logged_in_user_without_key_gets_403(self, app, client, method, url, keys, payload):
+        login_as(app, client, perms=())
+        try:
+            resp = _call(client, method, url, payload)
+            assert resp.status_code == 403, f'{method} {url} answered {resp.status_code}'
+        finally:
+            client.post('/logoutUser', content_type='application/json')
+
+    @pytest.mark.parametrize('method, url, keys, payload',
+                             [(m, u, k, p) for m, u, k, p in PERMISSION_TABLE if p is not None or m == 'GET'],
+                             ids=[f'{m} {u}' for m, u, _, p in PERMISSION_TABLE if p is not None or m == 'GET'])
+    def test_each_accepted_key_gets_through(self, app, client, all_subscribed, method, url, keys, payload):
+        try:
+            for key in keys:
+                login_as(app, client, perms=(key,))
+                resp = _call(client, method, url, payload)
+                assert resp.status_code != 403, f'{method} {url} refused holder of {key}'
+                assert not _is_refused(resp), f'{method} {url} refused holder of {key}: {resp.status_code}'
+        finally:
+            client.post('/logoutUser', content_type='application/json')

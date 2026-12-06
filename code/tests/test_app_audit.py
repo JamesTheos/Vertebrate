@@ -239,6 +239,13 @@ class TestOrderManagementAudit:
 
 class TestPlantConfigAudit:
 
+    @pytest.fixture(autouse=True)
+    def _logged_in(self, app, client):
+        # E01 S3: this route now needs the plant-configuration key; log out after
+        login_as(app, client, perms=('plant-configuration',))
+        yield
+        client.post('/logoutUser', content_type='application/json')
+
     def test_save_plant_config_creates_update_entries(self, app, client):
         import time
         from models import AuditLog
@@ -267,6 +274,13 @@ class TestPlantConfigAudit:
 # ─── Role Management ──────────────────────────────────────────────────────────
 
 class TestRoleManagementAudit:
+
+    @pytest.fixture(autouse=True)
+    def _logged_in(self, app, client):
+        # E01 S3: this route now needs the role-management key; log out after
+        login_as(app, client, perms=('role-management',))
+        yield
+        client.post('/logoutUser', content_type='application/json')
 
     def _cleanup_role(self, app, role_name):
         from models import db, Role, RolePermission

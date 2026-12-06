@@ -979,6 +979,7 @@ def create_app():
     
     @app.route('/subscription-management')
     @login_required
+    @permission_required('user-management')
     def subscription_management():
         from app_registry import KNOWN_APPS
         # Every known app gets a toggle state, also when it has no DB row yet (e.g. 'aas')
@@ -1015,6 +1016,7 @@ def create_app():
 
     @app.route('/save-plant-config', methods=['POST'])
     @login_required
+    @permission_required('plant-configuration')
     def save_plant_config():
         new_config = request.json
         config_path = os.path.join(os.path.dirname(__file__), 'config.json')
@@ -1055,6 +1057,7 @@ def create_app():
 
     @app.route('/get-role', methods=["POST"])
     @login_required
+    @permission_required('role-management')
     def define_role():
         data = request.get_json()
         new_role = data.get('created_role')
@@ -1140,6 +1143,7 @@ def create_app():
 
     @app.route('/update-role', methods=["POST"])
     @login_required
+    @permission_required('role-management')
     def update_role():
         data = request.get_json()
         role_name = data.get('role_name')

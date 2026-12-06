@@ -7,11 +7,13 @@ from models import db
 from flask_login import login_user, logout_user, current_user
 from models import Role
 from audit_trail import log_audit, log_field_change
+from utils import permission_required
 
 auth = Blueprint('auth', __name__) 
 
 @auth.route('/registerUser', methods=['POST'])
 @login_required
+@permission_required('user-management')
 def register_user():
     data = request.get_json()
 

@@ -2,11 +2,13 @@ from functools import wraps
 from flask import render_template, Blueprint, request, current_app
 from flask_login import current_user, login_required
 from models import Subscriptions, db
+from utils import permission_required
 
 subscriptions = Blueprint("subscriptions", __name__)
 
 @subscriptions.route("/subscription-management", methods=["POST"])
 @login_required
+@permission_required('user-management')
 def subscription_management():
     data = request.get_json()  # Get JSON data
     subscribed_list = data.get("subscribed", [])
