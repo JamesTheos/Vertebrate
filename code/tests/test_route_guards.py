@@ -294,3 +294,55 @@ class TestPermissionTable:
                 assert not _is_refused(resp), f'{method} {url} refused holder of {key}: {resp.status_code}'
         finally:
             client.post('/logoutUser', content_type='application/json')
+
+
+class TestSuperUser:
+    """E02-S2: the fixed Super User role passes every permission check without holding keys."""
+
+    def test_super_user_opens_every_page(self, app, client, all_subscribed):
+        from tests._auth import login_as_super_user
+        login_as_super_user(app, client)
+        try:
+            denied = [p for p in ROLE_MATRIX if _outcome(client.get(p)) != 'allow']
+            assert not denied, f'super user refused: {denied}'
+        finally:
+            client.post('/logoutUser', content_type='application/json')
+
+    @pytest.mark.parametrize('method, url, keys, payload',
+                             [(m, u, k, p) for m, u, k, p in PERMISSION_TABLE if p is not None or m == 'GET'],
+                             ids=[f'{m} {u}' for m, u, _, p in PERMISSION_TABLE if p is not None or m == 'GET'])
+    def test_super_user_passes_every_permission_check(self, app, client, all_subscribed, method, url, keys, payload):
+        from tests._auth import login_as_super_user
+        login_as_super_user(app, client)
+        try:
+            with patch('consumeWorkflows.get_all_topics', return_value=[]):
+                resp = _call(client, method, url, payload)
+            assert not _is_refused(resp), f'{method} {url} refused the super user: {resp.status_code}'
+        finally:
+            client.post('/logoutUser', content_type='application/json')
+
+    def test_super_user_sees_every_sidebar_entry(self, app, client, all_subscribed):
+        import seed_demo
+        from tests._auth import login_as_super_user
+        login_as_super_user(app, client)
+        try:
+            with app.test_request_context('/'):
+                from flask_login import login_user
+                from models import User
+                from tests._auth import SUPER_TEST_USER
+                login_user(User.query.filter_by(username=SUPER_TEST_USER).first())
+                ctx = {}
+                for proc in app.template_context_processors[None]:
+                    ctx.update(proc())
+            assert set(seed_demo.ALL_PERMISSION_KEYS) <= ctx['user_permissions']
+        finally:
+            client.post('/logoutUser', content_type='application/json')
+
+    def test_super_user_reads_the_audit_api(self, app, client, all_subscribed):
+        from tests._auth import login_as_super_user
+        login_as_super_user(app, client)
+        try:
+            resp = client.get('/audit/api/stats')
+            assert not _is_refused(resp), resp.status_code
+        finally:
+            client.post('/logoutUser', content_type='application/json')

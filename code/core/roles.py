@@ -9,6 +9,28 @@ from models import db, Role, Permission
 
 SUPER_USER = 'Super User'   # fixed name: passes every permission check, cannot be removed
 
+# Every permission key a route or the sidebar checks (same list as seed_demo.ALL_PERMISSION_KEYS)
+ALL_PERMISSION_KEYS = [
+    "manufacturing-orders", "order-management", "workflow-overview",
+    "batch", "process-instructions", "sampling", "equipment", "equipment-overview",
+    "pid", "3d-view", "design-space-definition", "design-space-representation",
+    "product-analytics", "process-qbd-analytics", "plant-configuration",
+    "process-configuration", "workflow-management", "user-management",
+    "role-management", "data-tree", "audit-view", "aas_export",
+]
+
+
+def is_super_user(user):
+    """True when ``user`` holds the fixed Super User role."""
+    return any(getattr(r, 'name', None) == SUPER_USER for r in (getattr(user, 'roles', None) or []))
+
+
+def user_permission_keys(user):
+    """Permission keys of the user's roles; the super user gets every key."""
+    if is_super_user(user):
+        return set(ALL_PERMISSION_KEYS) | {p.key for p in Permission.query.all()}
+    return {perm.key for role in user.roles for perm in role.permissions}
+
 CORE_ROLES = {
     'Guest': [],   # home page only
     'Operator': ['workflow-overview', 'process-instructions', 'pid',

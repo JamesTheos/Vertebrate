@@ -98,3 +98,8 @@ class TestSeedCoreRoles:
         with app.app_context():
             names = {r.name for r in Role.query.all()}
         assert set(core_roles.CORE_ROLES) <= names
+
+
+def test_all_permission_keys_match_the_demo_seed():
+    import seed_demo
+    assert core_roles.ALL_PERMISSION_KEYS == seed_demo.ALL_PERMISSION_KEYS

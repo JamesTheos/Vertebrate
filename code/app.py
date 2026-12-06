@@ -349,7 +349,8 @@ def create_app():
         """Permission keys of the logged-in user's roles (empty for guests), used to build the sidebar."""
         if not current_user.is_authenticated:
             return dict(user_permissions=set())
-        return dict(user_permissions={perm.key for role in current_user.roles for perm in role.permissions})
+        from core.roles import user_permission_keys
+        return dict(user_permissions=user_permission_keys(current_user))
     
     #######################################################################################
     

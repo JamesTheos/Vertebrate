@@ -50,3 +50,30 @@ def login_as(app, client, perms=()):
                        content_type='application/json')
     assert resp.status_code == 200, f'test login failed: {resp.status_code}'
     return resp
+
+
+SUPER_TEST_USER = 'pytest_e02_super'
+
+
+def login_as_super_user(app, client):
+    """Log in as a test user whose only role is the core Super User role (no keys)."""
+    from werkzeug.security import generate_password_hash
+    from models import db, User, Role, UserRoles
+    from core.roles import SUPER_USER, seed_core_roles
+    with app.app_context():
+        seed_core_roles()
+        role = Role.query.filter_by(name=SUPER_USER).first()
+        user = User.query.filter_by(username=SUPER_TEST_USER).first()
+        if not user:
+            user = User(username=SUPER_TEST_USER, password=generate_password_hash(TEST_PW))
+            db.session.add(user)
+            db.session.flush()
+        UserRoles.query.filter_by(user_id=user.uid).delete()
+        db.session.add(UserRoles(user_id=user.uid, role_id=role.id))
+        db.session.commit()
+    client.post('/logoutUser', content_type='application/json')
+    resp = client.post('/loginUser',
+                       data=json.dumps({'username': SUPER_TEST_USER, 'password': TEST_PW}),
+                       content_type='application/json')
+    assert resp.status_code == 200, f'super user login failed: {resp.status_code}'
+    return resp

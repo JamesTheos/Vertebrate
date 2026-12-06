@@ -14,6 +14,11 @@ def permission_required(*permission_keys):
             if not current_user.is_authenticated:
                 abort(403)
 
+            # E02: the fixed Super User role passes every permission check
+            from core.roles import is_super_user
+            if is_super_user(current_user):
+                return f(*args, **kwargs)
+
             # collect role ids from the roles relationship
             role_ids = {
                 r.id for r in getattr(current_user, 'roles', None) or []
