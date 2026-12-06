@@ -42,7 +42,7 @@ CORE_ROLES = {
 }
 
 
-def seed_core_roles(spec=None):
+def seed_core_roles(spec=None, commit=True):
     """Create each role of ``spec`` (default CORE_ROLES) that does not exist yet. Idempotent."""
     spec = CORE_ROLES if spec is None else spec
     created = False
@@ -60,7 +60,7 @@ def seed_core_roles(spec=None):
         db.session.add(role)
         created = True
     if created:
-        db.session.commit()
+        db.session.commit() if commit else db.session.flush()
 
 
 def refuse_super_user_change(attempt):

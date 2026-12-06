@@ -40,10 +40,16 @@ PUBLIC_ENDPOINTS = {
 # Endpoints that answered anonymous requests on main @ 397d90e (39 of them).  Only ever shrink.
 UNGUARDED_DEBT = set()   # emptied by E01 S2: every non-public route now requires login
 
+def _seeded_roles(username):
+    import seed_demo
+    return next(roles for u, _, roles, _ in seed_demo.USERS if u == username)
+
+
+# Role lists come from seed_demo.USERS, so the matrix checks the roles the demo really seeds (E02-S4).
 DEMO_USERS = [
-    ('User_Admin', 'test-pw-admin', ['Admin-All']),
-    ('prod.manager', 'test-pw-pm', ['Production Manager']),
-    ('operator', 'test-pw-op', ['Operator']),
+    ('User_Admin', 'test-pw-admin', _seeded_roles('User_Admin')),
+    ('prod.manager', 'test-pw-pm', _seeded_roles('prod.manager')),
+    ('operator', 'test-pw-op', _seeded_roles('operator')),
 ]
 
 # HTML pages each demo user can open today ('allow') or not ('deny').

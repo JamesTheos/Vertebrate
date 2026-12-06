@@ -103,3 +103,33 @@ class TestSeedCoreRoles:
 def test_all_permission_keys_match_the_demo_seed():
     import seed_demo
     assert core_roles.ALL_PERMISSION_KEYS == seed_demo.ALL_PERMISSION_KEYS
+
+
+class TestDemoUsersOnCoreRoles:
+    """E02-S4: demo users move onto core roles; the old roles stay in the seed."""
+
+    def _roles(self, username):
+        import seed_demo
+        return next(roles for u, _, roles, _ in seed_demo.USERS if u == username)
+
+    def test_user_admin_is_super_user_and_keeps_admin_all(self):
+        assert self._roles('User_Admin') == ['Admin-All', core_roles.SUPER_USER]
+
+    def test_prod_manager_is_supervisor(self):
+        assert self._roles('prod.manager') == ['Supervisor']
+
+    def test_operator_is_operator(self):
+        assert self._roles('operator') == ['Operator']
+
+    def test_old_roles_are_still_seeded(self):
+        import seed_demo
+        assert 'Production Manager' in seed_demo.ROLES and 'Operator' in seed_demo.ROLES
+
+    def test_seed_roles_creates_core_roles(self, app, monkeypatch):
+        import seed_demo
+        from models import Role
+        monkeypatch.setattr(seed_demo, 'changes', [])
+        with app.app_context():
+            seed_demo.seed_roles()
+            names = {r.name for r in Role.query.all()}
+        assert set(core_roles.CORE_ROLES) <= names

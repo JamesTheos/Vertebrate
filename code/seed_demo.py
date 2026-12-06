@@ -49,8 +49,9 @@ ROLES = {
 
 USERS = [
     # (username, password, role names, reset password on every run)
-    ("User_Admin", os.environ.get("DEMO_ADMIN_PW", "12345"), ["Admin-All"], False),
-    ("prod.manager", os.environ.get("DEMO_PM_PW", "VertDemo-PM26"), ["Production Manager"], True),
+    # E02: demo users on core roles (Supervisor and Operator carry exactly the old keys)
+    ("User_Admin", os.environ.get("DEMO_ADMIN_PW", "12345"), ["Admin-All", "Super User"], False),
+    ("prod.manager", os.environ.get("DEMO_PM_PW", "VertDemo-PM26"), ["Supervisor"], True),
     ("operator", os.environ.get("DEMO_OP_PW", "VertDemo-OP26"), ["Operator"], True),
 ]
 
@@ -120,8 +121,10 @@ def seed_roles():
     db.session.flush()
     all_keys = sorted(set(ALL_PERMISSION_KEYS) | {p.key for p in Permission.query.all()})
     get_or_create_role("Admin-All", all_keys)
-    for name, keys in ROLES.items():
+    for name, keys in ROLES.items():   # old demo roles stay
         get_or_create_role(name, keys)
+    from core.roles import seed_core_roles   # Guest, Operator, Supervisor, System Administrator, Super User
+    seed_core_roles(commit=False)   # seed_demo commits once at the end
 
 
 def seed_users():
