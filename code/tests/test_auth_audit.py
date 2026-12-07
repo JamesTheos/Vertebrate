@@ -264,7 +264,7 @@ class TestUpdateUserAudit:
         client.post('/logoutUser', content_type='application/json')
 
     def test_role_change_logs_old_and_new_role_names(self, app, client, test_user):
-        from models import db, Role
+        from models import db, Role, Permission
         login(client, test_user['username'], test_user['password'])
         with app.app_context():
             admin = Role.query.filter_by(name='admin').first()
@@ -273,9 +273,23 @@ class TestUpdateUserAudit:
                 db.session.add(admin)
                 db.session.commit()
             admin_id = admin.id
-        client.post('/UpdateUser',
-                    data=json.dumps({'roles': [admin_id]}),
-                    content_type='application/json')
+            # E02-S6: changing one's own roles needs user-management; grant it for this test
+            role = db.session.get(Role, test_user['role_id'])
+            perm = Permission.query.filter_by(key='user-management').first() or Permission(key='user-management')
+            granted = perm not in role.permissions
+            if granted:
+                role.permissions.append(perm)
+            db.session.commit()
+        try:
+            client.post('/UpdateUser',
+                        data=json.dumps({'roles': [admin_id]}),
+                        content_type='application/json')
+        finally:
+            if granted:
+                with app.app_context():
+                    role = db.session.get(Role, test_user['role_id'])
+                    role.permissions = [p for p in role.permissions if p.key != 'user-management']
+                    db.session.commit()
         entry = get_latest_entry(app, 'UPDATE', 'USER',
                                  test_user['id'], field_name='role')
         assert entry is not None, "Role UPDATE entry missing"

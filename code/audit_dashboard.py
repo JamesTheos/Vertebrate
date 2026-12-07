@@ -27,6 +27,9 @@ AUDIT_PERMISSION = 'audit-view'  # permission key required to read the audit tra
 
 def _has_permission(*permission_keys):
     """True if any role the current user holds grants any of permission_keys."""
+    from core.roles import is_super_user
+    if is_super_user(current_user):   # E02: the Super User passes every permission check
+        return True
     role_ids = {
         r.id for r in getattr(current_user, 'roles', None) or []
         if getattr(r, 'id', None) is not None

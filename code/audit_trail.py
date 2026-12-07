@@ -255,3 +255,43 @@ def _generate_checksum(audit_entry):
     }
     data_string = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(data_string.encode("utf-8")).hexdigest()
+
+
+def install_immutability_trigger(force=False):
+    """Install the PL/pgSQL trigger that blocks UPDATE/DELETE on audit_logs (PostgreSQL only).
+
+    21 CFR Part 11 §11.10(e) — audit records must be immutable. Idempotent. Called by
+    create_app() so the trigger exists however the database was created (in Docker,
+    DATABASE_URL is set and createDB.py never runs), and by createDB.py.
+    """
+    from sqlalchemy import text
+    if db.engine.dialect.name != 'postgresql':
+        return False
+    if not force and db.session.execute(text(
+            "SELECT 1 FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'audit_trail' AND c.relname = 'audit_logs' "
+            "AND t.tgname = 'trg_audit_logs_immutable'")).first():
+        db.session.commit()   # end the read transaction
+        return False          # already installed: no DDL lock on audit_logs at every start
+    db.session.execute(text('''
+        CREATE OR REPLACE FUNCTION audit_trail.prevent_audit_modification()
+        RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+            RAISE EXCEPTION
+                '21 CFR Part 11: audit log records are immutable and cannot be modified or deleted';
+            RETURN NULL;  -- required by PL/pgSQL even though unreachable after RAISE
+        END;
+        $$;
+    '''))
+    db.session.execute(text('''
+        DROP TRIGGER IF EXISTS trg_audit_logs_immutable ON audit_trail.audit_logs;
+    '''))
+    db.session.execute(text('''
+        CREATE TRIGGER trg_audit_logs_immutable
+        BEFORE UPDATE OR DELETE ON audit_trail.audit_logs
+        FOR EACH ROW EXECUTE FUNCTION audit_trail.prevent_audit_modification();
+    '''))
+    db.session.commit()
+    print("21 CFR Part 11: audit_logs immutability trigger installed")
+    return True

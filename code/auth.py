@@ -44,6 +44,11 @@ def register_user():
     if len(roles) != len(role_ids):
         return "One or more roles not found", 400
 
+    # E02: only a super user may grant the Super User role (checked before the user is built up)
+    from core.roles import SUPER_USER, is_super_user, refuse_super_user_change
+    if any(r.name == SUPER_USER for r in roles) and not is_super_user(current_user):
+        return refuse_super_user_change(f'grant Super User to new user {username}')
+
     # Rollen zuweisen
     new_user.roles.extend(roles)
 
@@ -144,6 +149,26 @@ def update_user():
     old_username = current_user.username
     old_role_names = [r.name for r in current_user.roles] if new_role_ids is not None else None
 
+    # E02-S6: changing one's own role set needs user-management (the Super User passes).
+    # The profile page always sends the current roles, so an unchanged set is accepted.
+    if isinstance(new_role_ids, list):
+        from core.roles import SUPER_USER, is_super_user, user_permission_keys, refuse_super_user_change
+        requested = Role.query.filter(Role.id.in_(new_role_ids)).all()
+        if any(r.name == SUPER_USER for r in requested) and not is_super_user(current_user):
+            return refuse_super_user_change(f'grant Super User to {old_username}')   # E02-S3 rule
+        if ({str(i) for i in new_role_ids} != {str(r.id) for r in current_user.roles}
+                and 'user-management' not in user_permission_keys(current_user)):
+            log_audit(
+                action_type='SYSTEM',
+                record_type='USER',
+                record_id=user_id,
+                field_name='role',
+                old_value=str(old_role_names),
+                new_value=str(new_role_ids),
+                change_reason='Refused: own role change without user-management'
+            )
+            return jsonify({'message': 'Changing your roles needs the user-management permission.'}), 403
+
     # Username aktualisieren
     if new_username:
         current_user.username = new_username
@@ -160,6 +185,16 @@ def update_user():
         roles = Role.query.filter(Role.id.in_(new_role_ids)).all()
         if len(roles) != len(new_role_ids):
             return "One or more roles not found", 400
+
+        # E02: a super user keeps the role; only a super user may grant it
+        from core.roles import SUPER_USER, is_super_user, refuse_super_user_change
+        grants_super = any(r.name == SUPER_USER for r in roles)
+        if is_super_user(current_user) and not grants_super:
+            db.session.rollback()   # undo the username/password edits made above
+            return refuse_super_user_change(f'remove Super User from {old_username}')
+        if grants_super and not is_super_user(current_user):
+            db.session.rollback()
+            return refuse_super_user_change(f'grant Super User to {old_username}')
 
         # Vorherige Rollen entfernen und durch neue ersetzen
         current_user.roles = roles

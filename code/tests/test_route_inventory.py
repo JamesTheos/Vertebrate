@@ -49,6 +49,7 @@ BASELINE_ROUTES = [
     ('/get-products',                       {'GET'}),
     ('/get-released-workflows',             {'GET'}),
     ('/get-role',                           {'POST'}),
+    ('/get-role/<role_name>',               {'GET'}),   # E02-S5: was nested and never registered
     ('/get-set/<set_id>',                   {'GET'}),
     ('/get-sets',                           {'GET'}),
     ('/get-workflow/<workflow_name>',       {'GET'}),

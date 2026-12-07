@@ -271,6 +271,11 @@ def create_app():
         # Now create all tables
         db.create_all()
 
+        # 21 CFR Part 11: audit rows must be immutable. Installed here because in Docker
+        # (DATABASE_URL set) createDB.py never runs. No-op on SQLite; errors are not swallowed.
+        from audit_trail import install_immutability_trigger
+        install_immutability_trigger()
+
         # Seed the default admin on a fresh DB so the app (and the test suite)
         # has a working login.  Idempotent: only runs when User_Admin is absent.
         try:
@@ -290,6 +295,14 @@ def create_app():
                 print("Seeded default admin: User_Admin / 12345", flush=True)
         except Exception as e:
             print(f"Note: Could not seed admin user: {e}", flush=True)
+            db.session.rollback()
+
+        # E02: core roles (Guest, Operator, Supervisor, System Administrator, Super User)
+        try:
+            from core.roles import seed_core_roles
+            seed_core_roles()
+        except Exception as e:
+            print(f"Note: Could not seed core roles: {e}", flush=True)
             db.session.rollback()
 
     login_manager = LoginManager()
@@ -341,7 +354,8 @@ def create_app():
         """Permission keys of the logged-in user's roles (empty for guests), used to build the sidebar."""
         if not current_user.is_authenticated:
             return dict(user_permissions=set())
-        return dict(user_permissions={perm.key for role in current_user.roles for perm in role.permissions})
+        from core.roles import user_permission_keys
+        return dict(user_permissions=user_permission_keys(current_user))
     
     #######################################################################################
     
@@ -1071,6 +1085,10 @@ def create_app():
         if not new_role or not allowed_apps:
             return jsonify({'message': 'Role name and at least one function required.'}), 400
 
+        from core.roles import SUPER_USER, refuse_super_user_change
+        if new_role == SUPER_USER:
+            return refuse_super_user_change('redefine the Super User role')
+
         if isinstance(allowed_apps, dict):
             perm_keys = list(allowed_apps.keys())
         else:
@@ -1131,19 +1149,23 @@ def create_app():
 
         return jsonify({'message': f'Role "{new_role}" saved in database.', 'role_id': role.id, 'permissions': perm_keys})
 
-        @app.route('/get-role/<role_name>', methods=["GET"])
-        def get_role(role_name):
-            role = Role.query.filter_by(name=role_name).first()
-            if not role:
-                return jsonify({'message': 'Role not found'}), 404
+    # E02-S5: this route used to be nested after define_role's return and never registered,
+    # so the Edit button on the role management page failed.
+    @app.route('/get-role/<role_name>', methods=["GET"])
+    @login_required
+    @permission_required('role-management')
+    def get_role(role_name):
+        role = Role.query.filter_by(name=role_name).first()
+        if not role:
+            return jsonify({'message': 'Role not found'}), 404
 
-            permissions = [
-                {'key': perm.key} for perm in
-                Permission.query.join(RolePermission, Permission.id == RolePermission.permission_id)
-                .filter(RolePermission.role_id == role.id).all()
-            ]
+        permissions = [
+            {'key': perm.key} for perm in
+            Permission.query.join(RolePermission, Permission.id == RolePermission.permission_id)
+            .filter(RolePermission.role_id == role.id).all()
+        ]
 
-            return jsonify({'name': role.name, 'permissions': permissions})
+        return jsonify({'name': role.name, 'permissions': permissions})
 
 
     @app.route('/update-role', methods=["POST"])
@@ -1156,6 +1178,10 @@ def create_app():
 
         if not role_name or not updated_apps:
             return jsonify({'message': 'Role name and at least one function required.'}), 400
+
+        from core.roles import SUPER_USER, refuse_super_user_change
+        if role_name == SUPER_USER:
+            return refuse_super_user_change('change the Super User role')
 
         role = Role.query.filter_by(name=role_name).first()
         if not role:
