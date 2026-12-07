@@ -17,6 +17,7 @@ No Kafka, no external DB needed — conftest wires SQLite in-memory + DISABLE_KA
 import pytest
 from werkzeug.security import generate_password_hash
 from models import db as _db, User, Role, RolePermission, Permission, Subscriptions
+from tests._auth import login_as
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -333,8 +334,16 @@ class TestBareCheckSubscription:
             return 'allowed'
         return bare_test_app
 
+    @staticmethod
+    def _login_in_context(app):
+        # E01 S2: check_subscription now requires a login before the subscription check
+        from flask_login import login_user
+        uid, _ = _seed_user(app)
+        login_user(_db.session.get(User, uid))
+
     def test_bare_form_denies_when_unsubscribed(self, app):
         with app.test_request_context('/'):
+            self._login_in_context(app)
             assert 'This module is not activated.' in self._bare_view()()
 
     def test_bare_form_allows_when_subscribed(self, app):
@@ -343,6 +352,7 @@ class TestBareCheckSubscription:
             _db.session.add(Subscriptions(apps='bare_test_app', subscribed=True))
             _db.session.commit()
         with app.test_request_context('/'):
+            self._login_in_context(app)
             assert self._bare_view()() == 'allowed'
 
 
@@ -355,8 +365,7 @@ class TestBareCheckSubscription:
 
 class TestSubscriptionManagementUpsert:
     def test_not_subscribed_disables_existing_row(self, app, client):
-        _seed_user(app)
-        _login(client)
+        login_as(app, client, perms=('user-management',))   # E01 S3
         with app.app_context():
             _db.session.add(Subscriptions(apps='aas', subscribed=True))
             _db.session.commit()
@@ -372,8 +381,7 @@ class TestSubscriptionManagementUpsert:
             assert sub is not None and sub.subscribed is False
 
     def test_subscribed_flips_existing_disabled_row(self, app, client):
-        _seed_user(app)
-        _login(client)
+        login_as(app, client, perms=('user-management',))   # E01 S3
         with app.app_context():
             _db.session.add(Subscriptions(apps='aas', subscribed=False))
             _db.session.commit()
@@ -503,6 +511,7 @@ class TestAuth:
             _db.session.commit()
             role_id = role.id
 
+        login_as(app, client, perms=('user-management',))   # E01 S2/S3: registering needs a login and the key
         r = client.post('/registerUser', json={
             'username': 'newuser',
             'password': 'secret',
@@ -514,6 +523,7 @@ class TestAuth:
 
     def test_register_duplicate_returns_400(self, app, client):
         _seed_user(app, username='dupuser')
+        login_as(app, client, perms=('user-management',))   # E01 S2/S3: registering needs a login and the key
         with app.app_context():
             role = Role.query.first()
             role_id = role.id
@@ -559,8 +569,7 @@ class TestAuth:
 
 class TestRoleManagement:
     def test_define_role_creates_role_and_permissions(self, app, client):
-        _seed_user(app)
-        _login(client)
+        login_as(app, client, perms=('role-management',))   # E01 S3
         r = client.post('/get-role', json={
             'created_role': 'Operator',
             'role_apps': ['scada', 'manufacturing_orders']
@@ -573,8 +582,7 @@ class TestRoleManagement:
             assert Role.query.filter_by(name='Operator').first() is not None
 
     def test_define_role_updates_existing_role(self, app, client):
-        _seed_user(app)
-        _login(client)
+        login_as(app, client, perms=('role-management',))   # E01 S3
         client.post('/get-role', json={
             'created_role': 'Operator', 'role_apps': ['scada']
         })
@@ -585,14 +593,12 @@ class TestRoleManagement:
         assert r.get_json()['permissions'] == ['manufacturing_orders']
 
     def test_define_role_missing_fields_returns_400(self, app, client):
-        _seed_user(app)
-        _login(client)
+        login_as(app, client, perms=('role-management',))   # E01 S3
         r = client.post('/get-role', json={'created_role': 'EmptyRole'})
         assert r.status_code == 400
 
     def test_update_role_changes_permissions(self, app, client):
-        _seed_user(app)
-        _login(client)
+        login_as(app, client, perms=('role-management',))   # E01 S3
         client.post('/get-role', json={
             'created_role': 'QA', 'role_apps': ['scada', 'order_management']
         })
@@ -604,16 +610,14 @@ class TestRoleManagement:
         assert r.get_json()['permissions'] == ['manufacturing_orders']
 
     def test_update_nonexistent_role_returns_404(self, app, client):
-        _seed_user(app)
-        _login(client)
+        login_as(app, client, perms=('role-management',))   # E01 S3
         r = client.post('/update-role', json={
             'role_name': 'Ghost', 'updated_role_apps': ['scada']
         })
         assert r.status_code == 404
 
     def test_update_role_missing_fields_returns_400(self, app, client):
-        _seed_user(app)
-        _login(client)
+        login_as(app, client, perms=('role-management',))   # E01 S3
         r = client.post('/update-role', json={'role_name': 'Admin'})
         assert r.status_code == 400
 
@@ -630,8 +634,7 @@ class TestAuthenticatedPages:
     ]
 
     def test_pages_return_200_when_logged_in(self, app, client):
-        _seed_user(app)
-        _login(client)
+        login_as(app, client, perms=('user-management',))   # E01 S3: /subscription-management
         for path in self.PAGES:
             r = client.get(path)
             assert r.status_code == 200, f"{path} returned {r.status_code} when logged in"
@@ -642,7 +645,9 @@ class TestAuthenticatedPages:
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestScadaDataRoutes:
-    def test_data_returns_list(self, client):
+    def test_data_returns_list(self, app, client):
+        _seed_user(app)          # E01 S2: the data API now requires a login
+        _login(client)
         r = client.get('/data/ISPEMTemp')
         assert r.status_code == 200
         assert isinstance(r.get_json(), list)

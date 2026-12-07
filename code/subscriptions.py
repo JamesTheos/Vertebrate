@@ -1,10 +1,14 @@
 from functools import wraps
-from flask import render_template, Blueprint, request
+from flask import render_template, Blueprint, request, current_app
+from flask_login import current_user, login_required
 from models import Subscriptions, db
+from utils import permission_required
 
 subscriptions = Blueprint("subscriptions", __name__)
 
 @subscriptions.route("/subscription-management", methods=["POST"])
+@login_required
+@permission_required('user-management')
 def subscription_management():
     data = request.get_json()  # Get JSON data
     subscribed_list = data.get("subscribed", [])
@@ -37,6 +41,9 @@ def check_subscription(arg=None):
 
         @wraps(func)
         def wrapper(*args, **kwargs):
+            # Login first: a subscribed app must never be served to an anonymous visitor.
+            if not current_user.is_authenticated:
+                return current_app.login_manager.unauthorized()
             db.session.expire_all()
             sub = Subscriptions.query.filter_by(apps=name).with_for_update().first()
             if sub and bool(sub.subscribed):

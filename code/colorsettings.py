@@ -1,3 +1,4 @@
+from flask_login import login_required
 from flask import Blueprint, jsonify, request
 import os
 import json
@@ -7,6 +8,7 @@ colorsettings = Blueprint('colorsettings', __name__)
 
 
 @colorsettings.route('/api/colors', methods=['POST'])
+@login_required
 def save_colors():
     new_colors = request.json
 
@@ -51,6 +53,7 @@ def save_colors():
 
 
 @colorsettings.route('/api/colors', methods=['GET'])
+@login_required
 def get_colors():
     config_path = os.path.join(os.path.dirname(__file__), 'appconfig.json')
     with open(config_path) as config_file:
@@ -67,6 +70,7 @@ def get_colors():
 
 
 @colorsettings.route('/api/colors/reset', methods=['POST'])
+@login_required
 def reset_colors():
     config_path = os.path.join(os.path.dirname(__file__), 'appconfig.json')
     with open(config_path) as config_file:

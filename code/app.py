@@ -390,6 +390,7 @@ def create_app():
     
     #Updated User Info route
     @app.route('/updated-user')
+    @login_required
     def updated_user():
         return render_template('Updated-User.html')
     
@@ -400,9 +401,9 @@ def create_app():
 
     #######################################################################################
     #analytics route
+    @app.route('/product_analytics')
     @check_subscription('product-analytics')
     @permission_required('product-analytics')
-    @app.route('/product_analytics')
     def product_analytics():
         return render_template('product_analytics.html')
 
@@ -476,6 +477,7 @@ def create_app():
         return render_template('order-management.html', orders=data_store['manufacturing_orders'])
 
     @app.route('/data/<topic>')
+    @login_required
     def get_data(topic):
         if topic in data_hub_store.VALUE_TOPICS:
             # backwards compatible shape; the full events are served by /api/topic/<topic>/events
@@ -487,6 +489,8 @@ def create_app():
 
 
     @app.route('/submit-order', methods=['POST'])
+    @login_required
+    @permission_required('manufacturing-orders')
     def submit_order():
         order_data = request.json
         print(f"Requested Action: {order_data}")
@@ -584,6 +588,8 @@ def create_app():
 
 
     @app.route('/api/released-orders', methods=['GET'])
+    @login_required
+    @permission_required('process-instructions')
     def get_released_orders():
         released_orders = [order for order in data_store['manufacturing_orders'] if order['status'] == 'Released' or order['status'] == 'Started']
         return jsonify({'orders': released_orders})
@@ -746,6 +752,8 @@ def create_app():
         })
 
     @app.route('/api/order-status', methods=['GET'])
+    @login_required
+    @permission_required('order-management', 'workflow-overview')
     def get_orderOverview():
         return jsonify({'ordersOverview': data_store['manufacturing_orders']})
 
@@ -753,6 +761,8 @@ def create_app():
 
 
     @app.route('/api/workflows', methods=['POST'])
+    @login_required
+    @permission_required('process-instructions')
     def workflow_steps():
         try:
             data = request.json
@@ -895,6 +905,8 @@ def create_app():
 
     #returns workflow for process instructions
     @app.route('/api/get-workflow', methods=['GET'])
+    @login_required
+    @permission_required('order-management', 'process-instructions')
     def get_workflow():
         orderNumber = request.args.get('orderNumber')
         print(f"Requested Order: {orderNumber}")
@@ -946,6 +958,7 @@ def create_app():
         return render_template('process-instructions.html' )
 
     @app.route('/settings')
+    @login_required
     def settings():
         return render_template('settings.html')
     
@@ -965,10 +978,13 @@ def create_app():
         return render_template('user-management.html', roles=roles)
 
     @app.route('/user-profile')
+    @login_required
     def user_profile():
         return render_template('user-profile.html')
     
     @app.route('/subscription-management')
+    @login_required
+    @permission_required('user-management')
     def subscription_management():
         from app_registry import KNOWN_APPS
         # Every known app gets a toggle state, also when it has no DB row yet (e.g. 'aas')
@@ -1004,6 +1020,8 @@ def create_app():
 
 
     @app.route('/save-plant-config', methods=['POST'])
+    @login_required
+    @permission_required('plant-configuration')
     def save_plant_config():
         new_config = request.json
         config_path = os.path.join(os.path.dirname(__file__), 'config.json')
@@ -1043,6 +1061,8 @@ def create_app():
 
 
     @app.route('/get-role', methods=["POST"])
+    @login_required
+    @permission_required('role-management')
     def define_role():
         data = request.get_json()
         new_role = data.get('created_role')
@@ -1127,6 +1147,8 @@ def create_app():
 
 
     @app.route('/update-role', methods=["POST"])
+    @login_required
+    @permission_required('role-management')
     def update_role():
         data = request.get_json()
         role_name = data.get('role_name')
@@ -1180,29 +1202,6 @@ def create_app():
         )
 
         return jsonify({'message': f'Role "{role_name}" updated successfully.', 'permissions': perm_keys})
-
-        ##########################################################################################################################
-        #LOGIN - USERNAME
-        ##########################################################################################################################
-
-
-
-        @app.route('/api/login', methods=['POST'])
-        def login():
-
-            username = request.json.get('username')
-            password = request.json.get('password')
-
-            config_path = os.path.join(os.path.dirname(__file__), 'appconfig.json')
-            with open(config_path) as config_file:
-                config = json.load(config_file)
-
-            config['Username'] = username
-
-            with open(config_path, 'w') as config_file:
-                json.dump(config, config_file, indent=4)
-
-            return jsonify({'status': 'Username saved successfully'})
 
 
     from audit_dashboard import audit_bp

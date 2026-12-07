@@ -1,3 +1,5 @@
+from flask_login import login_required
+from utils import permission_required
 from flask import Blueprint, jsonify, request  
 from confluent_kafka import KafkaError, Consumer, Producer, OFFSET_BEGINNING  
 from confluent_kafka import KafkaException
@@ -43,10 +45,13 @@ tempConsumerChatbot = Blueprint('temp_consumer_chatbot', __name__)
 
 # New Endpoint to Get Kafka Data
 @tempConsumerChatbot.route('/IMPEMTemp-data', methods=['GET'])
+@login_required
 def get_kafka_data():
     return jsonify(kafka_data_store)
 
 @tempConsumerChatbot.route('/manufacturing-orders-data', methods=['POST', 'GET'])
+@login_required
+@permission_required('manufacturing-orders')
 def get_manufacturing_orders_data():
     global productName  # Declare productName as global to modify it
     if request.method == 'POST':

@@ -14,6 +14,8 @@ These tests guard the end-to-end reachability path:
 
 import json
 
+from tests._auth import login_as
+
 
 def _login_admin(client):
     client.post('/logoutUser', content_type='application/json')
@@ -33,7 +35,7 @@ class TestAasReachability:
 
     def test_subscription_page_renders_aas_toggle(self, app, client):
         """Admin must see an `aas` checkbox to enable the feature."""
-        _login_admin(client)
+        login_as(app, client, perms=('user-management',))   # E01 S3: needs the user-management key
         resp = client.get('/subscription-management')
         assert resp.status_code == 200
         assert b'id="aas"' in resp.data, \
@@ -42,7 +44,7 @@ class TestAasReachability:
     def test_admin_can_enable_aas_subscription(self, app, client):
         """POSTing `aas` as subscribed must persist an enabled subscription row."""
         from models import Subscriptions, db
-        _login_admin(client)
+        login_as(app, client, perms=('user-management',))   # E01 S3: needs the user-management key
         resp = client.post(
             '/subscription-management',
             data=json.dumps({'subscribed': ['aas'], 'not_subscribed': []}),

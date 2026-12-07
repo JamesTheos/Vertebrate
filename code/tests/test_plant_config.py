@@ -14,6 +14,8 @@ A partial save must MERGE into the existing config, preserving unrelated keys.
 import json
 import os
 
+from tests._auth import login_as
+
 
 CONFIG_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'config.json'
@@ -38,7 +40,7 @@ class TestSavePlantConfigMerge:
     """POSTing only the ISA-95 hierarchy must not drop infrastructure keys."""
 
     def test_partial_save_preserves_unrelated_keys(self, app, client):
-        _login_admin(client)
+        login_as(app, client, perms=('plant-configuration',))   # E01 S3: needs the key
         before = _read_config()
         # Sanity: the keys we expect to be preserved are actually present.
         assert 'Kafkaserver' in before
