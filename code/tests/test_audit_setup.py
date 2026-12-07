@@ -36,6 +36,23 @@ def test_table_exists():
         assert 'audit_logs' in tables, "audit_logs table not found"
 
 
+def test_create_app_installs_immutability_trigger():
+    """21 CFR Part 11 §11.10(e): create_app() alone must install the trigger that
+    blocks UPDATE/DELETE on audit_logs. In Docker (DATABASE_URL set) createDB.py
+    never runs, so a trigger installed only there was missing."""
+    app = create_app()
+    with app.app_context():
+        result = db.session.execute(text(
+            "SELECT t.tgname FROM pg_trigger t "
+            "JOIN pg_class c ON c.oid = t.tgrelid "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'audit_trail' AND c.relname = 'audit_logs' "
+            "AND NOT t.tgisinternal"
+        ))
+        triggers = [row[0] for row in result]
+        assert 'trg_audit_logs_immutable' in triggers, "immutability trigger not installed"
+
+
 def test_table_structure():
     """Test 3: Verify audit_logs has all required columns"""
     app = create_app()

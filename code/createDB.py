@@ -33,33 +33,9 @@ def _setup_audit_schema(engine):
 
 
 def _install_immutability_trigger():
-    """
-    Install PL/pgSQL trigger that prevents UPDATE/DELETE on audit_logs.
-    21 CFR Part 11 §11.10(e) — audit records must be immutable.
-    """
-    db.session.execute(text('''
-        CREATE OR REPLACE FUNCTION audit_trail.prevent_audit_modification()
-        RETURNS trigger LANGUAGE plpgsql AS $$
-        BEGIN
-            RAISE EXCEPTION
-                '21 CFR Part 11: audit log records are immutable and cannot be modified or deleted';
-            RETURN NULL;  -- required by PL/pgSQL even though unreachable after RAISE
-        END;
-        $$;
-    '''))
-
-    db.session.execute(text('''
-        DROP TRIGGER IF EXISTS trg_audit_logs_immutable ON audit_trail.audit_logs;
-    '''))
-
-    db.session.execute(text('''
-        CREATE TRIGGER trg_audit_logs_immutable
-        BEFORE UPDATE OR DELETE ON audit_trail.audit_logs
-        FOR EACH ROW EXECUTE FUNCTION audit_trail.prevent_audit_modification();
-    '''))
-
-    db.session.commit()
-    print("21 CFR Part 11: audit_logs immutability trigger installed")
+    """21 CFR Part 11 §11.10(e) — see audit_trail.install_immutability_trigger."""
+    from audit_trail import install_immutability_trigger
+    install_immutability_trigger(force=True)   # createDB keeps its old behaviour: always (re)install
 
 
 def _seed_creator_role():

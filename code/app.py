@@ -271,6 +271,11 @@ def create_app():
         # Now create all tables
         db.create_all()
 
+        # 21 CFR Part 11: audit rows must be immutable. Installed here because in Docker
+        # (DATABASE_URL set) createDB.py never runs. No-op on SQLite; errors are not swallowed.
+        from audit_trail import install_immutability_trigger
+        install_immutability_trigger()
+
         # Seed the default admin on a fresh DB so the app (and the test suite)
         # has a working login.  Idempotent: only runs when User_Admin is absent.
         try:
