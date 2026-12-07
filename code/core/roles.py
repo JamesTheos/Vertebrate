@@ -50,6 +50,7 @@ def seed_core_roles(spec=None, commit=True):
         if Role.query.filter_by(name=name).first():
             continue
         role = Role(name=name)
+        db.session.add(role)   # in the session before permissions attach, so autoflush can save the links
         for key in keys:
             perm = Permission.query.filter_by(key=key).first()
             if not perm:
@@ -57,7 +58,6 @@ def seed_core_roles(spec=None, commit=True):
                 db.session.add(perm)
                 db.session.flush()
             role.permissions.append(perm)
-        db.session.add(role)
         created = True
     if created:
         db.session.commit() if commit else db.session.flush()

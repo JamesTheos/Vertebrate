@@ -93,6 +93,18 @@ class TestSeedCoreRoles:
             core_roles.seed_core_roles(SPEC)
         assert _keys(app, 'pytest_core_a') == ['sampling']
 
+    def test_seeding_emits_no_sqlalchemy_warning(self, app, clean_spec_roles):
+        """Attaching permissions to a role not yet in the session made the next
+        Permission query autoflush and raise SAWarning ('not in session')."""
+        import warnings
+        from sqlalchemy.exc import SAWarning
+        spec = {'pytest_core_a': ['batch', 'sampling', 'pid'], 'pytest_core_b': ['batch']}
+        with app.app_context(), warnings.catch_warnings():
+            warnings.simplefilter('error', SAWarning)
+            core_roles.seed_core_roles(spec)
+        assert _keys(app, 'pytest_core_a') == ['batch', 'pid', 'sampling']
+        assert _keys(app, 'pytest_core_b') == ['batch']
+
     def test_create_app_seeds_every_core_role(self, app):
         from models import Role
         with app.app_context():
