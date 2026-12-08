@@ -2,23 +2,23 @@
 Data hub: keeps every consumed Kafka event (full message + Kafka key + Kafka timestamp) and
 exposes the ISA-95 tree, per-topic event history and a merged live feed.
 
-app.consume_messages() calls record_event() for every message; the PLC topic deques double as
-data_store[topic] so /data/<topic> keeps working.
+app.consume_messages() calls record_event() for every message. Storage lives in the core event
+store (core.events); record_event/snapshot/latest delegate to it, and the PLC topic deques still
+double as data_store[topic] so /data/<topic> keeps working.
 """
-import copy
 import json
 import math
 import os
 import socket
 import threading
 import time
-from collections import deque
 from urllib.parse import urlparse
 
 from confluent_kafka.admin import AdminClient
 from flask import Blueprint, jsonify, request
 from sqlalchemy import text
 
+from core import events as core_events
 from models import DesignSpaceSet, db
 from utils import permission_required
 
@@ -56,8 +56,11 @@ ISA95_PATH = [
     ('Unit', _config['unit']),
 ]
 
-_lock = threading.Lock()
-events = {topic: deque(maxlen=MAX_EVENTS_PER_TOPIC) for topic in TOPICS}
+# The core event store (E03) owns the events. `events` is its per-topic deques, kept only so
+# app.data_store[topic] still shares them until E03-S4 moves the readers to the store.
+_store = core_events.InMemoryEventStore(topics=TOPICS, max_per_topic=MAX_EVENTS_PER_TOPIC)
+core_events.set_store(_store)
+events = _store.legacy_buffers()
 
 data_hub = Blueprint('data_hub', __name__)
 
@@ -66,29 +69,15 @@ data_hub = Blueprint('data_hub', __name__)
 
 def record_event(topic, kafka_key, kafka_timestamp, message):
     """Keep the whole message. 'timestamp' (Kafka ms) and 'value' keep the old /data/<topic> shape."""
-    if topic not in events or not isinstance(message, dict):
-        return
-    entry = {
-        'timestamp': kafka_timestamp,
-        'value': message.get('status') if topic == ORDERS_TOPIC else message.get('value'),
-        'kafka_key': kafka_key,
-        'kafka_timestamp': kafka_timestamp,
-        # copy: app.py keeps the same dict as live order state and mutates its status later
-        'message': copy.deepcopy(message),
-    }
-    with _lock:
-        events[topic].append(entry)
+    core_events.get_store().record(topic, kafka_key, kafka_timestamp, message)
 
 
 def snapshot(topic):
-    with _lock:
-        return list(events.get(topic, ()))
+    return core_events.get_store().history(topic)
 
 
 def latest(topic):
-    with _lock:
-        d = events.get(topic)
-        return d[-1] if d else None
+    return core_events.get_store().latest(topic)
 
 
 def now_ms():

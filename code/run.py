@@ -34,8 +34,7 @@ if os.environ.get('DATABASE_URL') or os.environ.get('SQLALCHEMY_DATABASE_URI'):
     if result.returncode != 0:
         print(f"Warning: startup seed failed (exit code {result.returncode}).", flush=True)
 
-from app import create_app, create_topics_if_not_exist, consume_messages, data_store, Kafkaserver, db
-import threading
+from app import create_app, create_topics_if_not_exist, data_store, Kafkaserver, db
 import subprocess
 import sys
 import json
@@ -109,13 +108,5 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"Warning: Could not connect to Kafka to create topics (Unexpected): {e}")
 
-    try:
-        from app import consumer
-    except ImportError:
-        consumer = None
-
-    if consumer is not None:
-        threading.Thread(target=consume_messages, daemon=True).start()
-    else:
-        print("Not starting consume_messages thread because Kafka is unavailable.")
+    # The core ingest thread is started by create_app() (core.events.start_ingest).
     flask_app.run(debug=True, use_reloader=False, host="0.0.0.0", port=5001)

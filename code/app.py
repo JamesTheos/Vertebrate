@@ -24,6 +24,7 @@ from subscriptions import check_subscription,subscriptions
 from audit_trail import log_audit, log_field_change
 from utils import permission_required
 import data_hub as data_hub_store
+from core import events as core_events
 from data_hub import data_hub
 from aas_api import aas_bp
 
@@ -224,6 +225,18 @@ def consume_messages():
         except Exception as e:
             print("Exception in APP:Consume_Messages:", e, flush=True)
             pass
+
+
+def run_core_ingest():
+    """Body of the core ingest thread (E03-S3): make sure the topics exist, then consume.
+
+    Topics are created first so a fresh broker has every topic before consume_messages
+    assigns partitions (it only assigns topics that already exist)."""
+    try:
+        create_topics_if_not_exist(Kafkaserver, data_store.keys())
+    except Exception as e:
+        print(f"Warning: could not create Kafka topics before ingest: {e}", flush=True)
+    consume_messages()
 
 
 def create_app():
@@ -1233,5 +1246,12 @@ def create_app():
     from audit_dashboard import audit_bp
     app.register_blueprint(audit_bp)
 
+
+    # Core ingest: one consumer thread per process, started here instead of by run.py.
+    # No thread when Kafka is disabled (DISABLE_KAFKA=1) or the broker was unreachable at import.
+    if consumer is not None:
+        core_events.start_ingest(app, run_core_ingest)
+    else:
+        print("Kafka consumer unavailable: core ingest not started.", flush=True)
 
     return app

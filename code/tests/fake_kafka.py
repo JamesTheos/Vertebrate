@@ -68,12 +68,14 @@ class FakeConsumer:
     def __init__(self, messages, topics=None):
         self._messages = list(messages)
         self.polls = 0
+        self.list_topics_calls = 0
         self.assigned = None
         known = topics if topics is not None else {m.topic() for m in self._messages if m is not None}
         self._metadata = SimpleNamespace(
             topics={t: SimpleNamespace(partitions={0: None}) for t in known})
 
     def list_topics(self, timeout=None):
+        self.list_topics_calls += 1
         return self._metadata
 
     def assign(self, partitions):
