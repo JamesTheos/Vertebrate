@@ -17,6 +17,9 @@ with open(config_path) as config_file:
 Kafkaserver = os.environ.get('KAFKASERVER', config['Kafkaserver'])
 clusterid= config['clusterid']
 
+# DISABLE_KAFKA=1 (tests, offline runs): build no consumer and start no thread, like consumeWorkflows
+_kafka_disabled = os.environ.get('DISABLE_KAFKA', '0') == '1'
+
 orders_lock = threading.Lock()
 
 product_analytics_app = Blueprint('product_analytics_app',__name__)  # Initialize Flask application
@@ -43,10 +46,10 @@ kafka_conf_values = {
 logging.basicConfig(level=logging.CRITICAL)
 
 # Kafka consumer for receiving data from 'manufacturing_orders' topic
-orders_consumer = Consumer(kafka_conf_products)
+orders_consumer = None if _kafka_disabled else Consumer(kafka_conf_products)
 
 # Kafka consumer for receiving data from 'ISPEMTemp' topic
-temp_consumer = Consumer(kafka_conf_values)
+temp_consumer = None if _kafka_disabled else Consumer(kafka_conf_values)
 
 # In-memory storage for products and their orders
 products = {}  # Dictionary to store products
@@ -218,5 +221,6 @@ def consume_temp():
         temp_consumer.close()
 
 
-threading.Thread(target=consume_orders, daemon=True).start()  # Start the consume_orders thread
-threading.Thread(target=consume_temp, daemon=True).start()  # Start the consume_temp thread
+if not _kafka_disabled:
+    threading.Thread(target=consume_orders, daemon=True).start()  # Start the consume_orders thread
+    threading.Thread(target=consume_temp, daemon=True).start()  # Start the consume_temp thread

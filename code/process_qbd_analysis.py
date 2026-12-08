@@ -19,6 +19,9 @@ with open(config_path) as config_file:
 Kafkaserver = os.environ.get('KAFKASERVER', config['Kafkaserver'])
 clusterid= config['clusterid']
 
+# DISABLE_KAFKA=1 (tests, offline runs): build no consumer and start no thread, like consumeWorkflows
+_kafka_disabled = os.environ.get('DISABLE_KAFKA', '0') == '1'
+
 # Create a blueprint
 process_qbd_analysis = Blueprint('process_qbd_analysis', __name__)
 
@@ -36,8 +39,8 @@ Temps_Kafka_Config = {
     'enable.auto.commit': False
 }
 
-Process_orders_consumer = Consumer(Orders_Kafka_Config)
-Process_temp_consumer = Consumer(Temps_Kafka_Config)
+Process_orders_consumer = None if _kafka_disabled else Consumer(Orders_Kafka_Config)
+Process_temp_consumer = None if _kafka_disabled else Consumer(Temps_Kafka_Config)
 
 ############### Define the global variable
 data_lock = threading.Lock()
@@ -343,7 +346,7 @@ def Temp_consume_and_process():
             pass
         
 
-threading.Thread(target=orders_consumers_qbd, daemon=True).start()
-   
-threading.Thread(target=Temp_consume_and_process, daemon=True).start()  
+if not _kafka_disabled:
+    threading.Thread(target=orders_consumers_qbd, daemon=True).start()
+    threading.Thread(target=Temp_consume_and_process, daemon=True).start()  
 

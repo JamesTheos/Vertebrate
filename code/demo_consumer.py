@@ -16,6 +16,9 @@ with open(config_path) as config_file:
     
 Kafkaserver = os.environ.get('KAFKASERVER', config['Kafkaserver'])
 
+# DISABLE_KAFKA=1 (tests, offline runs): build no consumer and start no thread, like consumeWorkflows
+_kafka_disabled = os.environ.get('DISABLE_KAFKA', '0') == '1'
+
 # ISPEMTemp Consumer Configuration
 kafka_temp = {
     'bootstrap.servers': Kafkaserver,
@@ -23,7 +26,7 @@ kafka_temp = {
     'auto.offset.reset': 'earliest'
 }
 
-tempConsumer = Consumer(kafka_temp)
+tempConsumer = None if _kafka_disabled else Consumer(kafka_temp)
 
 kafka_data_store = []  # Store Kafka messages
 
@@ -34,7 +37,7 @@ man_order_temp = {
     'auto.offset.reset': 'earliest',
 }
 
-temp_man_order_consumer = Consumer(man_order_temp)
+temp_man_order_consumer = None if _kafka_disabled else Consumer(man_order_temp)
 
 order_number_dict = {}  # Store manufacturing order numbers
 productName = None  # Initialize productName variable
@@ -171,5 +174,6 @@ def consume_man_orders():
         temp_man_order_consumer.close()
 
 # Start Kafka consumer in a separate thread
-threading.Thread(target=consume_temp_data_chatbot, daemon=True).start()
-threading.Thread(target=consume_man_orders, daemon=True).start()
+if not _kafka_disabled:
+    threading.Thread(target=consume_temp_data_chatbot, daemon=True).start()
+    threading.Thread(target=consume_man_orders, daemon=True).start()
