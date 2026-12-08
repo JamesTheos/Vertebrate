@@ -1,0 +1,64 @@
+{
+ "events": [
+  {
+   "display_value": "Started",
+   "health_status": null,
+   "lotNumber": "L-B",
+   "orderNumber": "B2",
+   "product": "P",
+   "source": "UX",
+   "timestamp": 1799999880000,
+   "topic": "manufacturing_orders",
+   "value": "Started"
+  },
+  {
+   "display_value": "Released",
+   "health_status": null,
+   "lotNumber": "L-B",
+   "orderNumber": "B2",
+   "product": "P",
+   "source": "UX",
+   "timestamp": 1799999800000,
+   "topic": "manufacturing_orders",
+   "value": "Released"
+  },
+  {
+   "display_value": "Completed",
+   "health_status": null,
+   "lotNumber": "L-A",
+   "orderNumber": "A1",
+   "product": "P",
+   "source": "UX",
+   "timestamp": 1799999710000,
+   "topic": "manufacturing_orders",
+   "value": "Completed"
+  },
+  {
+   "display_value": "Started",
+   "health_status": null,
+   "lotNumber": "L-A",
+   "orderNumber": "A1",
+   "product": "P",
+   "source": "UX",
+   "timestamp": 1799999410000,
+   "topic": "manufacturing_orders",
+   "value": "Started"
+  },
+  {
+   "display_value": "Released",
+   "health_status": null,
+   "lotNumber": "L-A",
+   "orderNumber": "A1",
+   "product": "P",
+   "source": "UX",
+   "timestamp": 1799999400000,
+   "topic": "manufacturing_orders",
+   "value": "Released"
+  }
+ ],
+ "kind": "order",
+ "name": "Orders",
+ "server_time": 1800000000000,
+ "topic": "manufacturing_orders",
+ "unit": ""
+}

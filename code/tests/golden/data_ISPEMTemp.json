@@ -1,0 +1,562 @@
+[
+ {
+  "timestamp": 1799999410001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999420001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999430001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999440001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999450001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999460001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999470001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999480001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999490001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999500001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999510001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999520001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999530001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999540001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999550001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999560001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999570001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999580001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999590001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999600001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999610001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999620001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999630001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999640001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999650001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999660001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999670001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999680001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999690001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999700001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999890001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999891001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999892001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999893001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999894001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999895001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999896001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999897001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999898001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999899001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999900001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999901001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999902001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999903001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999904001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999905001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999906001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999907001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999908001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999909001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999910001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999911001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999912001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999913001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999914001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999915001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999916001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999917001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999918001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999919001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999920001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999921001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999922001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999923001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999924001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999925001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999926001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999927001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999928001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999929001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999930001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999931001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999932001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999933001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999934001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999935001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999936001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999937001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999938001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999939001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999940001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999941001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999942001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999943001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999944001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999945001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999946001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999947001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999948001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999949001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999950001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999951001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999952001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999953001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999954001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999955001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999956001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999957001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999958001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999959001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999960001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999961001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999962001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999963001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999964001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999965001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999966001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999967001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999968001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999969001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999970001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999971001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999972001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999973001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999974001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999975001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999976001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999977001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999978001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999979001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999980001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999981001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999982001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999983001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999984001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999985001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999986001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999987001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999988001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999989001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999990001,
+  "value": 4.5
+ },
+ {
+  "timestamp": 1799999991001,
+  "value": 5.0
+ },
+ {
+  "timestamp": 1799999992001,
+  "value": 5.5
+ },
+ {
+  "timestamp": 1799999993001,
+  "value": 6.0
+ },
+ {
+  "timestamp": 1799999994001,
+  "value": 6.5
+ },
+ {
+  "timestamp": 1799999995001,
+  "value": 7.0
+ },
+ {
+  "timestamp": 1799999996001,
+  "value": 7.5
+ },
+ {
+  "timestamp": 1799999997001,
+  "value": 8.0
+ },
+ {
+  "timestamp": 1799999998001,
+  "value": 4.0
+ },
+ {
+  "timestamp": 1799999999001,
+  "value": 4.5
+ }
+]

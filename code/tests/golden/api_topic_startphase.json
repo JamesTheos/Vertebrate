@@ -1,0 +1,31 @@
+{
+ "events": [
+  {
+   "display_value": "TRUE",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "UX",
+   "timestamp": 1799999882000,
+   "topic": "ISPEStartPhase1",
+   "value": true
+  },
+  {
+   "display_value": "TRUE",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "UX",
+   "timestamp": 1799999881000,
+   "topic": "ISPEStartPhase1",
+   "value": true
+  }
+ ],
+ "kind": "bool",
+ "name": "Start phase",
+ "server_time": 1800000000000,
+ "topic": "ISPEStartPhase1",
+ "unit": ""
+}

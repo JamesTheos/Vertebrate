@@ -1,0 +1,99 @@
+{
+ "design_space": null,
+ "events_last_minute": 0,
+ "health": {
+  "database": {
+   "checked_at": 1800000000000,
+   "label": "Database",
+   "ok": true
+  },
+  "kafka": {
+   "checked_at": 1800000000000,
+   "label": "Kafka broker",
+   "ok": true
+  },
+  "plc": {
+   "checked_at": 1800000000000,
+   "label": "PLC (OPC UA)",
+   "ok": true
+  }
+ },
+ "live_values": [
+  {
+   "band": null,
+   "display_value": null,
+   "name": "Material temperature",
+   "orderNumber": null,
+   "series": [],
+   "timestamp": null,
+   "topic": "ISPEMTemp",
+   "unit": "°C",
+   "value": null
+  },
+  {
+   "band": null,
+   "display_value": null,
+   "name": "Filling speed",
+   "orderNumber": null,
+   "series": [],
+   "timestamp": null,
+   "topic": "ISPESpeed",
+   "unit": "units/min",
+   "value": null
+  },
+  {
+   "band": null,
+   "display_value": null,
+   "name": "Pressure",
+   "orderNumber": null,
+   "series": [],
+   "timestamp": null,
+   "topic": "ISPEPressure",
+   "unit": "bar",
+   "value": null
+  },
+  {
+   "band": null,
+   "display_value": null,
+   "name": "Ambient temperature",
+   "orderNumber": null,
+   "series": [],
+   "timestamp": null,
+   "topic": "ISPEAmbTemp",
+   "unit": "°C",
+   "value": null
+  }
+ ],
+ "order_card": null,
+ "orders_by_status": {},
+ "path": [
+  {
+   "level": "Enterprise",
+   "name": "ISPE"
+  },
+  {
+   "level": "Site",
+   "name": "Boston"
+  },
+  {
+   "level": "Area",
+   "name": "Manufacturing Area A"
+  },
+  {
+   "level": "Process cell",
+   "name": "Filling Line 1"
+  },
+  {
+   "level": "Unit",
+   "name": "Filling Machine 1"
+  }
+ ],
+ "plc": {
+  "age_ms": null,
+  "last_event": null
+ },
+ "recent_events": [],
+ "recent_orders": [],
+ "running": null,
+ "server_time": 1800000000000
+}

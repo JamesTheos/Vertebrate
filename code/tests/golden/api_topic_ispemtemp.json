@@ -1,0 +1,229 @@
+{
+ "events": [
+  {
+   "display_value": "4.50 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999999001,
+   "topic": "ISPEMTemp",
+   "value": 4.5
+  },
+  {
+   "display_value": "4.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999998001,
+   "topic": "ISPEMTemp",
+   "value": 4.0
+  },
+  {
+   "display_value": "8.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999997001,
+   "topic": "ISPEMTemp",
+   "value": 8.0
+  },
+  {
+   "display_value": "7.50 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999996001,
+   "topic": "ISPEMTemp",
+   "value": 7.5
+  },
+  {
+   "display_value": "7.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999995001,
+   "topic": "ISPEMTemp",
+   "value": 7.0
+  },
+  {
+   "display_value": "6.50 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999994001,
+   "topic": "ISPEMTemp",
+   "value": 6.5
+  },
+  {
+   "display_value": "6.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999993001,
+   "topic": "ISPEMTemp",
+   "value": 6.0
+  },
+  {
+   "display_value": "5.50 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999992001,
+   "topic": "ISPEMTemp",
+   "value": 5.5
+  },
+  {
+   "display_value": "5.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999991001,
+   "topic": "ISPEMTemp",
+   "value": 5.0
+  },
+  {
+   "display_value": "4.50 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999990001,
+   "topic": "ISPEMTemp",
+   "value": 4.5
+  },
+  {
+   "display_value": "4.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999989001,
+   "topic": "ISPEMTemp",
+   "value": 4.0
+  },
+  {
+   "display_value": "8.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999988001,
+   "topic": "ISPEMTemp",
+   "value": 8.0
+  },
+  {
+   "display_value": "7.50 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999987001,
+   "topic": "ISPEMTemp",
+   "value": 7.5
+  },
+  {
+   "display_value": "7.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999986001,
+   "topic": "ISPEMTemp",
+   "value": 7.0
+  },
+  {
+   "display_value": "6.50 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999985001,
+   "topic": "ISPEMTemp",
+   "value": 6.5
+  },
+  {
+   "display_value": "6.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999984001,
+   "topic": "ISPEMTemp",
+   "value": 6.0
+  },
+  {
+   "display_value": "5.50 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999983001,
+   "topic": "ISPEMTemp",
+   "value": 5.5
+  },
+  {
+   "display_value": "5.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999982001,
+   "topic": "ISPEMTemp",
+   "value": 5.0
+  },
+  {
+   "display_value": "4.50 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999981001,
+   "topic": "ISPEMTemp",
+   "value": 4.5
+  },
+  {
+   "display_value": "4.00 °C",
+   "health_status": null,
+   "lotNumber": null,
+   "orderNumber": "B2",
+   "product": null,
+   "source": "PLC",
+   "timestamp": 1799999980001,
+   "topic": "ISPEMTemp",
+   "value": 4.0
+  }
+ ],
+ "kind": "number",
+ "name": "Material temperature",
+ "server_time": 1800000000000,
+ "topic": "ISPEMTemp",
+ "unit": "°C"
+}

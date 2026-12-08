@@ -1,0 +1,143 @@
+{
+ "path": [
+  {
+   "level": "Enterprise",
+   "name": "ISPE"
+  },
+  {
+   "level": "Site",
+   "name": "Boston"
+  },
+  {
+   "level": "Area",
+   "name": "Manufacturing Area A"
+  },
+  {
+   "level": "Process cell",
+   "name": "Filling Line 1"
+  },
+  {
+   "level": "Unit",
+   "name": "Filling Machine 1"
+  }
+ ],
+ "server_time": 1800000000000,
+ "tree": {
+  "children": [
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "children": [
+         {
+          "children": [
+           {
+            "display_value": "4.50 °C",
+            "events_last_60s": 60,
+            "kind": "number",
+            "name": "Material temperature",
+            "orderNumber": "B2",
+            "timestamp": 1799999999001,
+            "topic": "ISPEMTemp",
+            "unit": "°C",
+            "value": 4.5
+           },
+           {
+            "display_value": "16.00 units/min",
+            "events_last_60s": 60,
+            "kind": "number",
+            "name": "Filling speed",
+            "orderNumber": "B2",
+            "timestamp": 1799999999000,
+            "topic": "ISPESpeed",
+            "unit": "units/min",
+            "value": 16
+           },
+           {
+            "display_value": "9.50 bar",
+            "events_last_60s": 6,
+            "kind": "number",
+            "name": "Pressure",
+            "orderNumber": null,
+            "timestamp": 1799999990000,
+            "topic": "ISPEPressure",
+            "unit": "bar",
+            "value": 9.5
+           },
+           {
+            "display_value": "21.00 °C",
+            "events_last_60s": 6,
+            "kind": "number",
+            "name": "Ambient temperature",
+            "orderNumber": null,
+            "timestamp": 1799999990000,
+            "topic": "ISPEAmbTemp",
+            "unit": "°C",
+            "value": 21.0
+           },
+           {
+            "display_value": "TRUE",
+            "events_last_60s": 0,
+            "kind": "bool",
+            "name": "Start phase",
+            "orderNumber": "B2",
+            "timestamp": 1799999882000,
+            "topic": "ISPEStartPhase1",
+            "unit": "",
+            "value": true
+           },
+           {
+            "display_value": "TRUE",
+            "events_last_60s": 1,
+            "kind": "bool",
+            "name": "Simulation 1",
+            "orderNumber": null,
+            "timestamp": 1799999970000,
+            "topic": "ISPEScene1",
+            "unit": "",
+            "value": true
+           },
+           {
+            "display_value": "FALSE",
+            "events_last_60s": 1,
+            "kind": "bool",
+            "name": "Simulation 2",
+            "orderNumber": null,
+            "timestamp": 1799999980000,
+            "topic": "ISPEScene2",
+            "unit": "",
+            "value": false
+           },
+           {
+            "display_value": "Started",
+            "events_last_60s": 0,
+            "kind": "order",
+            "name": "Orders",
+            "orderNumber": "B2",
+            "timestamp": 1799999880000,
+            "topic": "manufacturing_orders",
+            "unit": "",
+            "value": "Started"
+           }
+          ],
+          "level": "Unit",
+          "name": "Filling Machine 1"
+         }
+        ],
+        "level": "Process cell",
+        "name": "Filling Line 1"
+       }
+      ],
+      "level": "Area",
+      "name": "Manufacturing Area A"
+     }
+    ],
+    "level": "Site",
+    "name": "Boston"
+   }
+  ],
+  "level": "Enterprise",
+  "name": "ISPE"
+ }
+}

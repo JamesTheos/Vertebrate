@@ -1,0 +1,23 @@
+[
+ {
+  "lotNumber": "L-A",
+  "orderNumber": "A1",
+  "product": "P",
+  "startedAt": "2027-01-15T08:00:00",
+  "status": "Completed",
+  "timestamp": 1799999710000,
+  "workflow": "FluVaccineISPE"
+ },
+ {
+  "currentStep": 1,
+  "lotNumber": "L-B",
+  "orderNumber": "B2",
+  "product": "P",
+  "startedAt": "2027-01-15T08:10:00",
+  "status": "Started",
+  "stepTimes": {
+   "1": "2027-01-15T08:10:30"
+  },
+  "workflow": "FluVaccineISPE"
+ }
+]
