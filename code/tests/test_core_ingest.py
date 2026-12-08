@@ -19,14 +19,8 @@ CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 @pytest.fixture()
-def clean_store():
-    saved = {t: list(d) for t, d in data_hub.events.items()}
-    for d in data_hub.events.values():
-        d.clear()
-    yield
-    for t, items in saved.items():
-        data_hub.events[t].clear()
-        data_hub.events[t].extend(items)
+def clean_store(monkeypatch):
+    monkeypatch.setattr(core_events, '_store', core_events.InMemoryEventStore(topics=data_hub.TOPICS))
 
 
 @pytest.fixture()
@@ -48,18 +42,15 @@ def _ingest_threads():
 
 
 class TestDelegation:
-    def test_data_hub_store_is_the_core_store(self):
-        assert core_events.get_store() is data_hub._store
-
     def test_record_event_lands_in_the_core_store(self, clean_store):
         data_hub.record_event('ISPEMTemp', 'FromPLC', 1, {'value': 3})
         assert core_events.get_store().latest('ISPEMTemp')['value'] == 3
 
-    def test_core_store_record_shows_in_data_hub_and_data_store(self, clean_store):
-        core_events.get_store().record('ISPESpeed', 'FromPLC', 2, {'value': 9})
-        assert data_hub.latest('ISPESpeed')['value'] == 9
-        assert data_hub.snapshot('ISPESpeed')[-1]['value'] == 9
-        assert app_module.data_store['ISPESpeed'][-1]['value'] == 9
+    def test_data_hub_keeps_no_events_of_its_own(self):
+        # E03-S4: readers use core.events; the transitional data_hub API is gone
+        for name in ('events', 'snapshot', 'latest', '_store'):
+            assert not hasattr(data_hub, name), name
+        assert not hasattr(core_events.InMemoryEventStore, 'legacy_buffers')
 
 
 class TestStartIngest:
@@ -125,7 +116,11 @@ class TestStartIngest:
                             lambda servers, topics: order.append(('create', sorted(topics))))
         monkeypatch.setattr(app_module, 'consume_messages', lambda: order.append(('consume',)))
         app_module.run_core_ingest()
-        assert order == [('create', sorted(app_module.data_store.keys())), ('consume',)]
+        assert order == [('create', sorted(app_module.KAFKA_TOPICS)), ('consume',)]
+
+    def test_topic_list_is_unchanged_by_s4(self):
+        # same topics run.py and the ingest created before S4 (old data_store keys)
+        assert sorted(app_module.KAFKA_TOPICS) == sorted(list(data_hub.TOPICS) + ['ISPESelectPhase1', 'order-management', 'workflows'])
 
     def test_topic_creation_failure_does_not_stop_ingest(self, fresh_ingest, monkeypatch):
         def boom(*a):

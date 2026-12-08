@@ -2,9 +2,8 @@
 Data hub: keeps every consumed Kafka event (full message + Kafka key + Kafka timestamp) and
 exposes the ISA-95 tree, per-topic event history and a merged live feed.
 
-app.consume_messages() calls record_event() for every message. Storage lives in the core event
-store (core.events); record_event/snapshot/latest delegate to it, and the PLC topic deques still
-double as data_store[topic] so /data/<topic> keeps working.
+app.consume_messages() calls record_event() for every message. The events live in the core event
+store (core.events); every reader here reads it through _events().
 """
 import json
 import math
@@ -56,28 +55,18 @@ ISA95_PATH = [
     ('Unit', _config['unit']),
 ]
 
-# The core event store (E03) owns the events. `events` is its per-topic deques, kept only so
-# app.data_store[topic] still shares them until E03-S4 moves the readers to the store.
-_store = core_events.InMemoryEventStore(topics=TOPICS, max_per_topic=MAX_EVENTS_PER_TOPIC)
-core_events.set_store(_store)
-events = _store.legacy_buffers()
-
 data_hub = Blueprint('data_hub', __name__)
 
 
 # ── Store ────────────────────────────────────────────────────────────────────
 
+def _events():
+    return core_events.get_store()
+
+
 def record_event(topic, kafka_key, kafka_timestamp, message):
     """Keep the whole message. 'timestamp' (Kafka ms) and 'value' keep the old /data/<topic> shape."""
-    core_events.get_store().record(topic, kafka_key, kafka_timestamp, message)
-
-
-def snapshot(topic):
-    return core_events.get_store().history(topic)
-
-
-def latest(topic):
-    return core_events.get_store().latest(topic)
+    _events().record(topic, kafka_key, kafka_timestamp, message)
 
 
 def now_ms():
@@ -151,7 +140,7 @@ def api_tree():
     now = now_ms()
     leaves = []
     for topic, (name, unit, kind) in TOPICS.items():
-        items = snapshot(topic)
+        items = _events().history(topic)
         last = items[-1] if items else None
         recent = sum(1 for e in reversed(items) if now - e['timestamp'] <= ACTIVE_WINDOW_MS) if items else 0
         leaves.append({
@@ -183,7 +172,7 @@ def api_topic_events(topic):
     if topic not in TOPICS:
         return jsonify({'error': 'Unknown topic'}), 404
     limit = _limit(50, 500)
-    rows = [event_row(topic, e) for e in reversed(snapshot(topic)[-limit:])]
+    rows = [event_row(topic, e) for e in reversed(_events().history(topic)[-limit:])]
     name, unit, kind = TOPICS[topic]
     return jsonify({'server_time': now_ms(), 'topic': topic, 'name': name, 'unit': unit,
                     'kind': kind, 'events': rows})
@@ -195,7 +184,7 @@ def changed_events(topic, limit):
     UX sends the same FALSE several times on End and order status can be published twice;
     for orders the previous value is the same order's previous status.
     """
-    items = snapshot(topic)
+    items = _events().history(topic)
     window = items[-(limit * 4 + 1):]
     has_reference = len(items) > len(window)  # window[0] then only serves as the previous value
     previous = {}
@@ -217,7 +206,7 @@ def recent_feed(limit):
         kind = TOPICS[topic][2]
         if kind == 'number':
             # numeric topics need a deeper window because most of their events get throttled away
-            candidates += [(e['timestamp'], topic, e) for e in snapshot(topic)[-limit * 40:]]
+            candidates += [(e['timestamp'], topic, e) for e in _events().history(topic)[-limit * 40:]]
         else:
             candidates += [(e['timestamp'], topic, e) for e in changed_events(topic, limit)]
     candidates.sort(key=lambda c: c[0], reverse=True)
@@ -293,7 +282,7 @@ def quality(product=None, order_number=None):
     Returns {'state': 'inside'|'outside'|'unknown', 'set': name, 'speed': .., 'temp': ..}.
     """
     ds = design_space(product)
-    speed, temp = latest('ISPESpeed'), latest('ISPEMTemp')
+    speed, temp = _events().latest('ISPESpeed'), _events().latest('ISPEMTemp')
     result = {'state': 'unknown', 'set': ds['name'] if ds else None,
               'speed': speed['value'] if speed else None, 'temp': temp['value'] if temp else None}
     if not ds or speed is None or temp is None:
@@ -314,7 +303,7 @@ def quality(product=None, order_number=None):
 def series(topic, since_ms, max_points=120):
     """[[timestamp, value], ...] of a numeric topic since `since_ms`, thinned to max_points."""
     points, before = [], None
-    for e in snapshot(topic):
+    for e in _events().history(topic):
         try:
             value = float(e['value'])
         except (TypeError, ValueError):
@@ -335,7 +324,7 @@ def series(topic, since_ms, max_points=120):
 def order_times(order_number):
     """First Kafka timestamp (ms) per status of an order, from the stored order events."""
     times = {}
-    for e in snapshot(ORDERS_TOPIC):
+    for e in _events().history(ORDERS_TOPIC):
         if str(e['message'].get('orderNumber')) == str(order_number):
             times.setdefault(e['value'], e['timestamp'])
     return times
@@ -356,7 +345,7 @@ def out_of_spec_seconds(order_number, product, start_ms, end_ms, final=False):
         return None
     points = []
     for topic in ('ISPESpeed', 'ISPEMTemp'):
-        for e in snapshot(topic):
+        for e in _events().history(topic):
             if start_ms <= e['timestamp'] <= end_ms and str(e['message'].get('orderNumber')) == str(order_number):
                 try:
                     points.append((e['timestamp'], topic, float(e['value'])))

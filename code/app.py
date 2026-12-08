@@ -142,14 +142,16 @@ def send_to_kafka(topic, value):
         print(f"Kafka producer unavailable, message for topic '{topic}' not sent: {value}")
 
 
-# PLC / UX value topics share the capped full-event deques of the data hub
+# Live order and workflow state. PLC / UX values live in the core event store (core.events).
 data_store = {
-    **{topic: data_hub_store.events[topic] for topic in data_hub_store.VALUE_TOPICS},
     'ISPESelectPhase1': [],
     'manufacturing_orders': [],
     'order-management': [],
     'workflows': []
 }
+
+# Every topic the app needs on the broker: the data hub topics plus the UX-only ones
+KAFKA_TOPICS = list(data_hub_store.TOPICS) + [t for t in data_store if t not in data_hub_store.TOPICS]
 
 #Add topics if they dont exist
 def create_topics_if_not_exist(bootstrap_servers, topics):
@@ -203,7 +205,7 @@ def consume_messages():
             data = json.loads(msg.value().decode('utf-8'))
             timestamp = msg.timestamp()[1]  # Get the timestamp from the message
             kafka_key = msg.key().decode('utf-8', errors='replace') if msg.key() else None
-            # Keep the full event (also fills data_store[topic] for the value topics)
+            # Keep the full event in the core event store
             data_hub_store.record_event(topic, kafka_key, timestamp, data)
 
             if topic == 'manufacturing_orders':
@@ -233,7 +235,7 @@ def run_core_ingest():
     Topics are created first so a fresh broker has every topic before consume_messages
     assigns partitions (it only assigns topics that already exist)."""
     try:
-        create_topics_if_not_exist(Kafkaserver, data_store.keys())
+        create_topics_if_not_exist(Kafkaserver, KAFKA_TOPICS)
     except Exception as e:
         print(f"Warning: could not create Kafka topics before ingest: {e}", flush=True)
     consume_messages()
@@ -508,7 +510,7 @@ def create_app():
     def get_data(topic):
         if topic in data_hub_store.VALUE_TOPICS:
             # backwards compatible shape; the full events are served by /api/topic/<topic>/events
-            data = [{'timestamp': e['timestamp'], 'value': e['value']} for e in data_hub_store.snapshot(topic)]
+            data = [{'timestamp': e['timestamp'], 'value': e['value']} for e in core_events.get_store().history(topic)]
         else:
             data = data_store.get(topic, [])
         #print(f"Serving data for {topic}: {data}", flush=True)  # Debugging log
@@ -712,17 +714,17 @@ def create_app():
             orders_by_status[order.get('status')] = orders_by_status.get(order.get('status'), 0) + 1
 
         plc_events = [e for t in data_hub_store.VALUE_TOPICS
-                      if (e := data_hub_store.latest(t)) and e.get('kafka_key') == 'FromPLC']
+                      if (e := core_events.get_store().latest(t)) and e.get('kafka_key') == 'FromPLC']
         last_plc = max((e['timestamp'] for e in plc_events), default=None)
 
         events_last_minute = sum(
-            sum(1 for e in data_hub_store.snapshot(t) if now - e['timestamp'] <= 60_000)
+            sum(1 for e in core_events.get_store().history(t) if now - e['timestamp'] <= 60_000)
             for t in data_hub_store.TOPICS)
 
         live_values = []
         for topic in ('ISPEMTemp', 'ISPESpeed', 'ISPEPressure', 'ISPEAmbTemp'):
             name, unit, _ = data_hub_store.TOPICS[topic]
-            last = data_hub_store.latest(topic)
+            last = core_events.get_store().latest(topic)
             live_values.append({
                 'topic': topic, 'name': name, 'unit': unit,
                 'value': last['value'] if last else None,
