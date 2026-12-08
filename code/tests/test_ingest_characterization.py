@@ -11,6 +11,8 @@ import pytest
 
 import app as app_module
 import data_hub
+from core import events as core_events
+from core.events import InMemoryEventStore
 from tests._auth import login_as
 from tests.fake_kafka import FakeConsumer, FakeMessage, StopIngest, eof, kafka_error, msg
 
@@ -18,21 +20,20 @@ LIST_TOPICS = ('ISPESelectPhase1', 'manufacturing_orders', 'order-management', '
 
 
 @pytest.fixture(autouse=True)
-def clean_stores():
-    """Empty the module-level stores for each test and put the old contents back afterwards."""
-    saved_events = {t: list(d) for t, d in data_hub.events.items()}
+def clean_stores(monkeypatch):
+    """A fresh core event store and empty order/workflow lists for each test (restored afterwards)."""
+    monkeypatch.setattr(core_events, '_store', InMemoryEventStore(topics=data_hub.TOPICS))
     saved_lists = {t: list(app_module.data_store[t]) for t in LIST_TOPICS}
-    for d in data_hub.events.values():
-        d.clear()
     for t in LIST_TOPICS:
         app_module.data_store[t].clear()
     yield
-    for t, items in saved_events.items():
-        data_hub.events[t].clear()
-        data_hub.events[t].extend(items)
     for t, items in saved_lists.items():
         app_module.data_store[t].clear()
         app_module.data_store[t].extend(items)
+
+
+def store():
+    return core_events.get_store()
 
 
 def run_ingest(monkeypatch, messages, topics=None):
@@ -56,7 +57,7 @@ class TestRecordEvent:
     def test_entry_shape_for_a_value_topic(self):
         message = {'value': 21.5, 'orderNumber': '1001'}
         data_hub.record_event('ISPEMTemp', 'FromPLC', 1000, message)
-        assert list(data_hub.events['ISPEMTemp']) == [{
+        assert store().history('ISPEMTemp') == [{
             'timestamp': 1000,
             'value': 21.5,
             'kafka_key': 'FromPLC',
@@ -66,101 +67,102 @@ class TestRecordEvent:
 
     def test_order_topic_takes_value_from_status(self):
         data_hub.record_event('manufacturing_orders', 'FromUX', 5, order(status='Started', value='ignored'))
-        assert data_hub.latest('manufacturing_orders')['value'] == 'Started'
+        assert store().latest('manufacturing_orders')['value'] == 'Started'
 
     def test_value_topic_without_value_key_records_none(self):
         data_hub.record_event('ISPESpeed', None, 5, {'status': 'x'})
-        entry = data_hub.latest('ISPESpeed')
+        entry = store().latest('ISPESpeed')
         assert entry['value'] is None
         assert entry['kafka_key'] is None
 
     def test_unknown_topic_is_ignored(self):
         data_hub.record_event('NotATopic', 'k', 1, {'value': 1})
-        assert 'NotATopic' not in data_hub.events
-        assert all(len(d) == 0 for d in data_hub.events.values())
+        assert 'NotATopic' not in store().topics()
+        assert all(not store().history(t) for t in data_hub.TOPICS)
 
     @pytest.mark.parametrize('message', [None, 3.2, 'text', [1, 2]])
     def test_non_dict_message_is_ignored(self, message):
         data_hub.record_event('ISPEMTemp', 'k', 1, message)
-        assert len(data_hub.events['ISPEMTemp']) == 0
+        assert len(store().history('ISPEMTemp')) == 0
 
     def test_message_is_deep_copied(self):
         message = {'value': 1, 'nested': {'a': 1}}
         data_hub.record_event('ISPEMTemp', 'k', 1, message)
         message['value'] = 2
         message['nested']['a'] = 2
-        stored = data_hub.latest('ISPEMTemp')['message']
+        stored = store().latest('ISPEMTemp')['message']
         assert stored == {'value': 1, 'nested': {'a': 1}}
         # the top-level 'value' was read before the caller changed it
-        assert data_hub.latest('ISPEMTemp')['value'] == 1
+        assert store().latest('ISPEMTemp')['value'] == 1
 
     def test_cap_is_5000_per_topic_and_drops_the_oldest(self):
         assert data_hub.MAX_EVENTS_PER_TOPIC == 5000
         for i in range(5003):
             data_hub.record_event('ISPEPressure', 'k', i, {'value': i})
-        items = data_hub.snapshot('ISPEPressure')
+        items = store().history('ISPEPressure')
         assert len(items) == 5000
         assert items[0]['timestamp'] == 3
         assert items[-1]['timestamp'] == 5002
         # other topics are not affected by one topic's cap
-        assert len(data_hub.events['ISPEMTemp']) == 0
+        assert len(store().history('ISPEMTemp')) == 0
 
     def test_every_known_topic_has_a_store(self):
-        assert set(data_hub.events) == set(data_hub.TOPICS)
+        assert set(store().topics()) == set(data_hub.TOPICS)
         assert data_hub.VALUE_TOPICS == [
             'ISPEMTemp', 'ISPESpeed', 'ISPEPressure', 'ISPEAmbTemp',
             'ISPEStartPhase1', 'ISPEScene1', 'ISPEScene2']
 
 
-# ── data_hub.snapshot / latest ───────────────────────────────────────────────
+# ── store history / latest ───────────────────────────────────────────────────
 
-class TestSnapshotLatest:
+class TestHistoryLatest:
     def test_empty_topic(self):
-        assert data_hub.snapshot('ISPEMTemp') == []
-        assert data_hub.latest('ISPEMTemp') is None
+        assert store().history('ISPEMTemp') == []
+        assert store().latest('ISPEMTemp') is None
 
     def test_unknown_topic(self):
-        assert data_hub.snapshot('NotATopic') == []
-        assert data_hub.latest('NotATopic') is None
+        assert store().history('NotATopic') == []
+        assert store().latest('NotATopic') is None
 
     def test_filled_topic(self):
         for i in range(3):
             data_hub.record_event('ISPEMTemp', 'k', i, {'value': i})
-        assert [e['value'] for e in data_hub.snapshot('ISPEMTemp')] == [0, 1, 2]
-        assert data_hub.latest('ISPEMTemp')['value'] == 2
+        assert [e['value'] for e in store().history('ISPEMTemp')] == [0, 1, 2]
+        assert store().latest('ISPEMTemp')['value'] == 2
 
     def test_snapshot_is_a_copy_of_the_list(self):
         data_hub.record_event('ISPEMTemp', 'k', 1, {'value': 1})
-        snap = data_hub.snapshot('ISPEMTemp')
+        snap = store().history('ISPEMTemp')
         snap.append('extra')
-        assert len(data_hub.events['ISPEMTemp']) == 1
+        assert len(store().history('ISPEMTemp')) == 1
 
     def test_latest_returns_the_stored_entry_itself(self):
         # today a reader could mutate the stored entry through latest(); pinned, not endorsed
         data_hub.record_event('ISPEMTemp', 'k', 1, {'value': 1})
-        assert data_hub.latest('ISPEMTemp') is data_hub.events['ISPEMTemp'][-1]
+        assert store().latest('ISPEMTemp') is store().history('ISPEMTemp')[-1]
 
 
 # ── app.data_store ───────────────────────────────────────────────────────────
 
 class TestDataStore:
-    def test_value_topics_are_the_data_hub_deques(self):
-        for topic in data_hub.VALUE_TOPICS:
-            assert app_module.data_store[topic] is data_hub.events[topic]
+    """E03-S4: value topics live only in the core event store; data_store keeps order state."""
 
-    def test_a_record_shows_in_data_store(self):
+    def test_value_topics_are_not_in_data_store(self):
+        for topic in data_hub.VALUE_TOPICS:
+            assert topic not in app_module.data_store
+
+    def test_a_record_does_not_touch_data_store(self):
+        before = {t: list(v) for t, v in app_module.data_store.items()}
         data_hub.record_event('ISPESpeed', 'k', 7, {'value': 42})
-        assert app_module.data_store['ISPESpeed'][-1]['value'] == 42
+        assert store().latest('ISPESpeed')['value'] == 42
+        assert {t: list(v) for t, v in app_module.data_store.items()} == before
 
     def test_list_topics_are_plain_lists(self):
         for topic in LIST_TOPICS:
             assert type(app_module.data_store[topic]) is list
 
-    def test_orders_are_not_shared_with_the_data_hub(self):
-        assert app_module.data_store['manufacturing_orders'] is not data_hub.events['manufacturing_orders']
-
     def test_keys(self):
-        assert set(app_module.data_store) == set(data_hub.VALUE_TOPICS) | set(LIST_TOPICS)
+        assert set(app_module.data_store) == set(LIST_TOPICS)
 
 
 # ── app.consume_messages ─────────────────────────────────────────────────────
@@ -176,21 +178,21 @@ class TestConsumeMessages:
 
     def test_value_message_is_recorded(self, monkeypatch):
         run_ingest(monkeypatch, [msg('ISPEMTemp', {'value': 20.1}, key='FromPLC', timestamp=111)])
-        entry = data_hub.latest('ISPEMTemp')
+        entry = store().latest('ISPEMTemp')
         assert entry['value'] == 20.1
         assert entry['kafka_key'] == 'FromPLC'
         assert entry['timestamp'] == 111
-        assert app_module.data_store['ISPEMTemp'][-1] is entry
+        assert 'ISPEMTemp' not in app_module.data_store
 
     def test_message_without_key_records_none(self, monkeypatch):
         run_ingest(monkeypatch, [FakeMessage('ISPESpeed', value={'value': 1}, key=None, timestamp=1)])
-        assert data_hub.latest('ISPESpeed')['kafka_key'] is None
+        assert store().latest('ISPESpeed')['kafka_key'] is None
 
     def test_new_order_is_appended(self, monkeypatch):
         run_ingest(monkeypatch, [msg('manufacturing_orders', order(), key='FromUX', timestamp=10)])
         orders = app_module.data_store['manufacturing_orders']
         assert orders == [order()]
-        assert data_hub.latest('manufacturing_orders')['value'] == 'Released'
+        assert store().latest('manufacturing_orders')['value'] == 'Released'
 
     def test_same_order_and_product_updates_in_place(self, monkeypatch):
         run_ingest(monkeypatch, [
@@ -206,7 +208,7 @@ class TestConsumeMessages:
         # only timestamp, status and startedAt are copied over; other fields keep the first value
         assert orders[0]['lotNumber'] == 'L1'
         # the data hub keeps both events, each with its own status
-        assert [e['value'] for e in data_hub.snapshot('manufacturing_orders')] == ['Released', 'Started']
+        assert [e['value'] for e in store().history('manufacturing_orders')] == ['Released', 'Started']
 
     def test_update_without_started_at_keeps_the_old_one(self, monkeypatch):
         run_ingest(monkeypatch, [
@@ -232,7 +234,7 @@ class TestConsumeMessages:
             msg('manufacturing_orders', order(status='Released'), timestamp=10),
             msg('manufacturing_orders', order(status='Started'), timestamp=20),
         ])
-        first = data_hub.snapshot('manufacturing_orders')[0]
+        first = store().history('manufacturing_orders')[0]
         assert first['message']['status'] == 'Released'
 
     def test_order_without_order_number_is_recorded_but_not_listed(self, monkeypatch):
@@ -243,12 +245,12 @@ class TestConsumeMessages:
             msg('manufacturing_orders', {'product': 'X', 'status': 'Released'}, timestamp=20),
         ])
         assert len(app_module.data_store['manufacturing_orders']) == 1
-        assert len(data_hub.snapshot('manufacturing_orders')) == 2
+        assert len(store().history('manufacturing_orders')) == 2
 
     def test_none_and_partition_eof_are_skipped(self, monkeypatch):
         fake = run_ingest(monkeypatch, [
             None, eof(), msg('ISPEMTemp', {'value': 1}, timestamp=1)])
-        assert data_hub.latest('ISPEMTemp')['value'] == 1
+        assert store().latest('ISPEMTemp')['value'] == 1
         assert fake.polls == 4   # three scripted messages, then the stop signal
 
     def test_other_kafka_error_ends_the_loop(self, monkeypatch):
@@ -256,19 +258,19 @@ class TestConsumeMessages:
         monkeypatch.setattr(app_module, 'consumer', fake)
         app_module.consume_messages()   # returns on its own, no StopIngest
         assert fake.polls == 1
-        assert data_hub.latest('ISPEMTemp') is None
+        assert store().latest('ISPEMTemp') is None
 
     def test_bad_json_is_skipped(self, monkeypatch, capsys):
         run_ingest(monkeypatch, [
             FakeMessage('ISPEMTemp', raw=b'{not json', timestamp=1),
             msg('ISPEMTemp', {'value': 2}, timestamp=2),
         ])
-        assert [e['value'] for e in data_hub.snapshot('ISPEMTemp')] == [2]
+        assert [e['value'] for e in store().history('ISPEMTemp')] == [2]
         assert 'Exception in APP:Consume_Messages' in capsys.readouterr().out
 
     def test_unknown_topic_message_is_dropped(self, monkeypatch):
         run_ingest(monkeypatch, [msg('workflows', {'value': 1}, timestamp=1)])
-        assert all(len(d) == 0 for d in data_hub.events.values())
+        assert all(not store().history(t) for t in data_hub.TOPICS)
         assert app_module.data_store['workflows'] == []
 
 

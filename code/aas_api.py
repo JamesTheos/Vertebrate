@@ -78,21 +78,17 @@ def _collect_extra(req) -> dict:
 
 
 def _operational_snapshot() -> dict:
-    """Return the latest value for each operational topic from data_store.
+    """Return the latest value for each operational topic from the core event store.
 
-    Lazily imports app.data_store so there is no circular dependency at
-    module-load time.  Returns 'N/A' for any topic with no buffered data
-    (e.g. when Kafka is unavailable in tests or dev mode).
+    Returns 'N/A' for any topic with no event yet (e.g. when Kafka is unavailable in
+    tests or dev mode).
     """
-    try:
-        import app as _app  # safe at request time — module already loaded
-        store = _app.data_store
-    except (ImportError, AttributeError):
-        store = {}
+    from core.events import get_store
+    store = get_store()
 
     def _latest(topic: str) -> str:
-        buf = store.get(topic, [])
-        return str(buf[-1]['value']) if buf else 'N/A'
+        entry = store.latest(topic)
+        return str(entry['value']) if entry else 'N/A'
 
     return {
         'Temperature': _latest('ISPEMTemp'),

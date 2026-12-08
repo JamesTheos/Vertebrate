@@ -85,21 +85,13 @@ class InMemoryEventStore:
         rows.sort(key=lambda r: r['timestamp'], reverse=True)
         return rows
 
-    def legacy_buffers(self):
-        """The internal per-topic deques, ONLY for app.data_store / data_hub.events.
-
-        Transitional: those two module globals still hand the live deques to old readers.
-        E03-S4 switches the readers to latest()/history() and removes this method.
-        """
-        return self._events
-
 
 _store = None
 _store_lock = threading.Lock()
 
 
 def get_store() -> EventStore:
-    """The app's event store. data_hub registers it at import (E03-S3); else a new in-memory one."""
+    """The app's event store: one shared in-memory store per process unless set_store() replaced it."""
     global _store
     with _store_lock:
         if _store is None:

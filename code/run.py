@@ -34,7 +34,7 @@ if os.environ.get('DATABASE_URL') or os.environ.get('SQLALCHEMY_DATABASE_URI'):
     if result.returncode != 0:
         print(f"Warning: startup seed failed (exit code {result.returncode}).", flush=True)
 
-from app import create_app, create_topics_if_not_exist, data_store, Kafkaserver, db
+from app import create_app, create_topics_if_not_exist, KAFKA_TOPICS, Kafkaserver, db
 import subprocess
 import sys
 import json
@@ -102,7 +102,7 @@ flask_app = create_app()
 
 if __name__ == "__main__":
     try:
-        create_topics_if_not_exist(Kafkaserver, data_store.keys())
+        create_topics_if_not_exist(Kafkaserver, KAFKA_TOPICS)
     except KafkaException as e:
         print(f"Warning: Could not connect to Kafka to create topics (KafkaException): {e}")
     except Exception as e:

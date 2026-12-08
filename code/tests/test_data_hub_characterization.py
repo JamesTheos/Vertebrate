@@ -18,6 +18,7 @@ import aas_api
 import app as app_module
 import data_hub
 from core import events as core_events
+from core.events import InMemoryEventStore
 from tests._auth import login_as
 
 GOLDEN_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'golden')
@@ -31,18 +32,10 @@ SQUARE = [{'ispespeed': s, 'ispetemp': t} for s, t in ((10, 2), (20, 2), (20, 8)
 
 @pytest.fixture(autouse=True)
 def fresh_store(monkeypatch):
-    # Empty the app's real store, not a swapped one: before S4, app.data_store (read by the
-    # AAS export) still shares the real store's deques.
-    buffers = core_events.get_store().legacy_buffers()
-    saved = {t: list(d) for t, d in buffers.items()}
-    for d in buffers.values():
-        d.clear()
+    monkeypatch.setattr(core_events, '_store', InMemoryEventStore(topics=data_hub.TOPICS))
     monkeypatch.setattr(data_hub, '_out_of_spec_cache', {})
     monkeypatch.setattr(data_hub, '_health_cache', {'at': 0, 'result': None})
     yield
-    for t, items in saved.items():
-        buffers[t].clear()
-        buffers[t].extend(items)
 
 
 @pytest.fixture()
