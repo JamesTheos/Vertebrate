@@ -10,6 +10,7 @@ Entry shape (pinned in tests/test_ingest_characterization.py):
 'value' is the message's 'status' for the orders topic and its 'value' otherwise.
 """
 import copy
+import os
 import threading
 from collections import deque
 from typing import Optional, Protocol, runtime_checkable
@@ -84,13 +85,21 @@ class InMemoryEventStore:
         rows.sort(key=lambda r: r['timestamp'], reverse=True)
         return rows
 
+    def legacy_buffers(self):
+        """The internal per-topic deques, ONLY for app.data_store / data_hub.events.
+
+        Transitional: those two module globals still hand the live deques to old readers.
+        E03-S4 switches the readers to latest()/history() and removes this method.
+        """
+        return self._events
+
 
 _store = None
 _store_lock = threading.Lock()
 
 
 def get_store() -> EventStore:
-    """The app's event store. create_app() sets it (E03-S3); until then a shared in-memory one."""
+    """The app's event store. data_hub registers it at import (E03-S3); else a new in-memory one."""
     global _store
     with _store_lock:
         if _store is None:
@@ -102,3 +111,31 @@ def set_store(store: EventStore):
     global _store
     with _store_lock:
         _store = store
+
+
+# ── Core ingest (E03-S3) ─────────────────────────────────────────────────────
+
+INGEST_THREAD_NAME = 'core-ingest'
+_ingest_thread = None
+_ingest_lock = threading.Lock()
+
+
+def kafka_disabled():
+    return os.environ.get('DISABLE_KAFKA', '0') == '1'
+
+
+def start_ingest(app, run):
+    """Start the core ingest ``run`` in one daemon thread per process; later calls reuse it.
+
+    create_app() calls this. Tests build many apps, so the guard is per process, not per app.
+    Returns the thread, or None when Kafka is disabled (DISABLE_KAFKA=1).
+    """
+    global _ingest_thread
+    if kafka_disabled():
+        return None
+    with _ingest_lock:
+        if _ingest_thread is None:
+            _ingest_thread = threading.Thread(target=run, name=INGEST_THREAD_NAME, daemon=True)
+            _ingest_thread.start()
+        app.extensions['core_ingest'] = _ingest_thread
+        return _ingest_thread

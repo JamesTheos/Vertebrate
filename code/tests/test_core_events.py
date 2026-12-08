@@ -149,11 +149,12 @@ class TestRecent:
 
 class TestSameAsRecordEvent:
     def test_s1_fixtures_give_the_same_entries(self, store, monkeypatch):
-        fresh = {t: deque(maxlen=data_hub.MAX_EVENTS_PER_TOPIC) for t in data_hub.TOPICS}
-        monkeypatch.setattr(data_hub, 'events', fresh)
+        # data_hub.record_event delegates to the core store (S3); give it a fresh one
+        monkeypatch.setattr(core_events, '_store', InMemoryEventStore())
         for topic, key, ts, message in S1_FIXTURES:
             data_hub.record_event(topic, key, ts, message)
             store.record(topic, key, ts, message)
+        assert any(store.history(t) for t in data_hub.TOPICS)
         for topic in data_hub.TOPICS:
             assert store.history(topic) == data_hub.snapshot(topic), topic
             assert store.latest(topic) == data_hub.latest(topic), topic
@@ -217,18 +218,16 @@ class TestAccessor:
         assert core_events.get_store() is other
 
 
-def test_no_production_module_imports_core_events_yet():
-    """S2 only adds the interface; S3 wires it in."""
+def test_only_the_core_wiring_imports_core_events():
+    """S3 wires the store in through data_hub (delegation) and app (ingest start) only."""
     code_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    offenders = []
+    importers = set()
     for root, dirs, files in os.walk(code_dir):
         dirs[:] = [d for d in dirs if d not in ('tests', '__pycache__', 'static', 'templates')]
         for name in files:
             if not name.endswith('.py'):
                 continue
             path = os.path.join(root, name)
-            if os.path.relpath(path, code_dir) == os.path.join('core', 'events.py'):
-                continue
             with open(path, encoding='utf-8', errors='replace') as f:
                 tree = ast.parse(f.read(), filename=path)
             for node in ast.walk(tree):
@@ -237,6 +236,6 @@ def test_no_production_module_imports_core_events_yet():
                     mods = [a.name for a in node.names]
                 elif isinstance(node, ast.ImportFrom) and node.module:
                     mods = [node.module] + [f'{node.module}.{a.name}' for a in node.names]
-                if any(m == 'core.events' for m in mods):
-                    offenders.append(os.path.relpath(path, code_dir))
-    assert offenders == []
+                if 'core.events' in mods:
+                    importers.add(os.path.relpath(path, code_dir))
+    assert importers == {'app.py', 'data_hub.py'}
