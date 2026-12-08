@@ -1,0 +1,18 @@
+{
+ "running": {
+  "lotNumber": "L-B",
+  "orderNumber": "B2",
+  "product": "P",
+  "quality": {
+   "set": "P",
+   "speed": 16,
+   "state": "inside",
+   "temp": 4.5
+  },
+  "since": "2027-01-15T08:10:00",
+  "step": "Start Process Simulation",
+  "stepIndex": 1,
+  "stepTotal": 4,
+  "workflow": "FluVaccineISPE"
+ }
+}

@@ -1,0 +1,46 @@
+[
+ {
+  "timestamp": 1799999890000,
+  "value": 8.5
+ },
+ {
+  "timestamp": 1799999900000,
+  "value": 8.6
+ },
+ {
+  "timestamp": 1799999910000,
+  "value": 8.7
+ },
+ {
+  "timestamp": 1799999920000,
+  "value": 8.8
+ },
+ {
+  "timestamp": 1799999930000,
+  "value": 8.9
+ },
+ {
+  "timestamp": 1799999940000,
+  "value": 9.0
+ },
+ {
+  "timestamp": 1799999950000,
+  "value": 9.1
+ },
+ {
+  "timestamp": 1799999960000,
+  "value": 9.2
+ },
+ {
+  "timestamp": 1799999970000,
+  "value": 9.3
+ },
+ {
+  "timestamp": 1799999980000,
+  "value": 9.4
+ },
+ {
+  "timestamp": 1799999990000,
+  "value": 9.5
+ }
+]
